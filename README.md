@@ -46,7 +46,7 @@ A tag `<name>-v<major>.<minor>.<revision>` releases that plug-in alone:
 
 `python3 tools/lrp.py release <tag>` builds the same files into `dist/` locally, without publishing.
 
-Zips are reproducible: entries sorted, fixed times and modes, no dotfiles. **Verify a release** (Actions ▸ Verify a
+Zips are reproducible on any machine: entries sorted and stored (not compressed), fixed times and modes, no dotfiles. **Verify a release** (Actions ▸ Verify a
 release ▸ Run workflow, with a tag) rebuilds the tag and compares it with the published zip byte for byte.
 
 GitHub's "latest release" is per repository, so it points at whichever plug-in shipped last. Each plug-in's README

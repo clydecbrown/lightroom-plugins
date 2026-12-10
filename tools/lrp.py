@@ -232,7 +232,7 @@ def check(root, names):
 
 
 def build_zip(p, out):
-    """<name>-<version>.zip holding <name>.lrplugin/…: sorted, fixed times and modes, no dotfiles. Reproducible."""
+    """<name>-<version>.zip holding <name>.lrplugin/…: sorted, stored, fixed times and modes, no dotfiles. Reproducible."""
     version = p.version()
     os.makedirs(out, exist_ok=True)
     path = os.path.join(out, f"{p.name}-{version}.zip")
@@ -243,11 +243,12 @@ def build_zip(p, out):
             if not f.startswith("."):
                 full = os.path.join(base, f)
                 entries.append((os.path.relpath(full, p.src).replace(os.sep, "/"), full))
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+    # Stored, not deflated: deflate's bytes depend on the zlib build, and plug-ins are small text anyway.
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_STORED) as z:
         for rel, full in sorted(entries):
             zi = zipfile.ZipInfo(f"{p.name}.lrplugin/{rel}", ZIP_TIME)
             zi.external_attr = 0o644 << 16
-            zi.compress_type = zipfile.ZIP_DEFLATED
+            zi.compress_type = zipfile.ZIP_STORED
             zi.create_system = 3
             with open(full, "rb") as f:
                 z.writestr(zi, f.read())

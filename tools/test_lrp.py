@@ -153,6 +153,13 @@ class Repo(unittest.TestCase):
         os.rename(os.path.join(twin, "sample.lrdevplugin"), os.path.join(twin, "twin.lrdevplugin"))
         self.assertFails(["check"], r"share LrToolkitIdentifier")
 
+    def test_lua51_syntax_gate(self):
+        if not lrp.find_tool("LUAC51", "luac5.1"):
+            self.skipTest("no luac5.1 here (CI has it)")
+        with open(os.path.join(self.p, "sample.lrdevplugin", "Half.lua"), "w") as f:
+            f.write("return { half = function(n) return n // 2 end }\n")  # Lua 5.3+: LrC can't load it
+        self.assertFails(["check"], r"syntax \(Lua 5\.1\)")
+
     def test_missing_tool_warns_locally_and_fails_in_ci(self):
         err = io.StringIO()
         with redirect_stderr(err):
