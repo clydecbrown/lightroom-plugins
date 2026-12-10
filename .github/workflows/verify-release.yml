@@ -1,0 +1,42 @@
+# Checks a published release against its source: rebuilds the tag's plug-in with the tag's own tools and compares the
+# zip with the release's, byte for byte (zips are reproducible). Run by hand (Actions > Verify a release > Run
+# workflow) with a tag such as ccb-rename-v0.1.0. It publishes nothing.
+name: Verify a release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release's tag, e.g. ccb-rename-v0.1.0"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ inputs.tag }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: The tag looks like a release tag
+        run: |
+          [[ "$TAG" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?-v[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+            { echo "::error::'$TAG' isn't <plug-in>-v<version>"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - name: Install Lua 5.1 and luacheck
+        run: sudo apt-get update -q && sudo apt-get install -y -q lua5.1 lua-check
+      - name: The published file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.zip' --dir published
+      - name: Rebuild and compare
+        run: |
+          python3 tools/lrp.py release "$TAG" --out rebuilt
+          cmp rebuilt/*.zip published/*.zip && echo "$TAG matches its source"

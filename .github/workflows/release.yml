@@ -1,0 +1,56 @@
+# A tag `<plug-in>-v<version>` (e.g. ccb-rename-v0.1.0) releases that plug-in alone. The tagged commit must be on main
+# and passes the same checks as CI before anything is built. `lrp.py release` checks that plugins/<plug-in> exists
+# and that its Info.lua VERSION and CHANGELOG.md section match the tag, then builds <plug-in>-<version>.zip (the
+# plug-in as <plug-in>.lrplugin/), its .sha256 and the notes. The release is titled "<display name> plug-in
+# <version>". Other plug-ins aren't touched.
+name: Release
+
+on:
+  push:
+    tags: ["*-v[0-9]*"]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: The tagged commit is on main
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main ||
+            { echo "::error::$TAG is not on main"; exit 1; }
+
+      - name: Install Lua 5.1 and luacheck
+        run: sudo apt-get update -q && sudo apt-get install -y -q lua5.1 lua-check
+
+      # What CI runs, again on the tagged commit: nothing is published that wasn't checked here.
+      - name: Check
+        run: |
+          python3 tools/test_lrp.py
+          python3 tools/lrp.py check
+
+      - id: build
+        run: python3 tools/lrp.py release "$TAG" --out dist
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ steps.build.outputs.title }}
+          FILE: ${{ steps.build.outputs.file }}
+        run: |
+          gh release create "$TAG" --verify-tag --title "$TITLE" --notes-file dist/notes.md \
+            "dist/$FILE" "dist/$FILE.sha256"

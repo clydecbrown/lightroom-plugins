@@ -1,0 +1,62 @@
+# Pull requests and pushes to main: the tool's tests, the full check of its fixture plug-in (so Lua 5.1 and luacheck
+# run even with no plug-ins), the check of every plug-in, then a matrix that builds each plug-in's zip.
+# `python3 tools/lrp.py check` runs the same locally.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # LrC runs Lua 5.1: lua5.1 gives lua5.1 and luac5.1; lua-check gives luacheck.
+      - name: Install Lua 5.1 and luacheck
+        run: sudo apt-get update -q && sudo apt-get install -y -q lua5.1 lua-check
+      - run: python3 tools/test_lrp.py
+      - run: python3 tools/lrp.py --root tools/testdata check
+      - run: python3 tools/lrp.py check
+
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      plugins: ${{ steps.list.outputs.plugins }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: list
+        run: echo "plugins=$(python3 tools/lrp.py plugins)" >> "$GITHUB_OUTPUT"
+
+  plugin:
+    needs: list
+    # A matrix over an empty list is an error, not an empty run.
+    if: needs.list.outputs.plugins != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: ${{ fromJSON(needs.list.outputs.plugins) }}
+    name: plugin (${{ matrix.plugin }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Lua 5.1 and luacheck
+        run: sudo apt-get update -q && sudo apt-get install -y -q lua5.1 lua-check
+      - run: python3 tools/lrp.py plugin "${{ matrix.plugin }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.plugin }}-zip
+          path: dist/*.zip
+          retention-days: 7
