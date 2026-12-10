@@ -19,9 +19,11 @@ python3 tools/lrp.py plugin <name>         # → dist/<name>-<version>.zip, hold
 python3 tools/test_lrp.py                  # the tool's own tests
 ```
 
-LrC runs Lua 5.1, so the syntax check uses a Lua 5.1 `luac` (`luac5.1` on `PATH`, or `LUAC51=<path>`), and the tests
-a Lua 5.1 `lua` (`lua5.1`, or `LUA51`). luacheck (`brew install luacheck`) reads `.luacheckrc`. Without them `check`
-warns and skips locally; CI installs them and treats a missing one as an error.
+LrC runs Lua 5.1. Locally, any Lua (Homebrew's 5.x) and luacheck (`brew install luacheck`, `std = "lua51"` in
+`.luacheckrc`) are enough: luacheck flags 5.2+ library calls (`table.unpack`, `utf8`, `string.pack`, …), and the tests
+run under the local Lua. Neither catches 5.2+ *syntax* (`goto`, `//`, bitwise operators, `<const>`), so `check` uses a
+Lua 5.1 `luac` when there is one (`luac5.1` on `PATH`, or `LUAC51=<path>`) and says so when there isn't. CI installs
+Lua 5.1 and luacheck, runs the syntax check and the tests under 5.1, and treats a missing tool as an error.
 
 ## Versions
 

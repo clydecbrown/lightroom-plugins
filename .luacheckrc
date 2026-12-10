@@ -5,4 +5,5 @@ max_line_length = 120
 read_globals = { "import", "_PLUGIN", "LOC", "WIN_ENV", "MAC_ENV" }
 
 files["plugins/*/tests"] = { read_globals = { "import", "_PLUGIN", "LOC", "WIN_ENV", "MAC_ENV" }, max_line_length = false }
+files["tools/lua/info.lua"] = { globals = { "_PLUGIN", "LOC", "WIN_ENV", "MAC_ENV" } }
 files["tools/lua/lrtest.lua"] = { globals = { "import", "_PLUGIN", "LOC", "WIN_ENV", "MAC_ENV" } }

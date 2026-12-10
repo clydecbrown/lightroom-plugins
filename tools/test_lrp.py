@@ -160,6 +160,13 @@ class Repo(unittest.TestCase):
             f.write("return { half = function(n) return n // 2 end }\n")  # Lua 5.3+: LrC can't load it
         self.assertFails(["check"], r"syntax \(Lua 5\.1\)")
 
+    def test_luacheck_flags_lua52_library_calls(self):
+        if not lrp.find_tool("LUACHECK", "luacheck"):
+            self.skipTest("no luacheck here (CI has it)")
+        with open(os.path.join(self.p, "sample.lrdevplugin", "Spread.lua"), "w") as f:
+            f.write("return { spread = function(t) return table.unpack(t) end }\n")  # 5.1 has unpack, not table.unpack
+        self.assertFails(["check"], r"luacheck:[\s\S]*Spread\.lua.*unpack")
+
     def test_missing_tool_warns_locally_and_fails_in_ci(self):
         err = io.StringIO()
         with redirect_stderr(err):

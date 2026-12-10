@@ -169,7 +169,12 @@ def check_layout(p):
 def check_syntax(root, files):
     luac = find_tool("LUAC51", "luac5.1")
     if not luac:
-        return missing("a Lua 5.1 luac", "set LUAC51 or put luac5.1 on PATH; LrC is Lua 5.1, newer luac accepts more")
+        if ci():
+            raise Fail("a Lua 5.1 luac not found (set LUAC51 or put luac5.1 on PATH)")
+        # luacheck (std lua51) catches 5.2+ library calls but not 5.2+ syntax, which a newer luac accepts.
+        print("note: no Lua 5.1 luac here, so 5.2+ syntax (goto, //, bitwise ops, <const>) is caught by CI only",
+              file=sys.stderr)
+        return
     for f in files:
         r = subprocess.run([luac, "-p", f], capture_output=True, text=True)
         if r.returncode != 0:
@@ -177,13 +182,15 @@ def check_syntax(root, files):
 
 
 def check_luacheck(root, files):
+    """luacheck from `root`, so .luacheckrc's files[] patterns match the relative paths given."""
     luacheck = find_tool("LUACHECK", "luacheck")
     if not luacheck:
         return missing("luacheck", "brew install luacheck, or apt install lua-check")
     config = os.path.join(root, ".luacheckrc")
     if not os.path.isfile(config):
         config = os.path.join(os.path.dirname(HERE), ".luacheckrc")
-    r = subprocess.run([luacheck, "--config", config, "--formatter", "plain", *files],
+    rel = [os.path.relpath(f, root) for f in files]
+    r = subprocess.run([luacheck, "--config", config, "--formatter", "plain", "--no-color", *rel],
                        capture_output=True, text=True, cwd=root)
     if r.returncode != 0:
         raise Fail("luacheck:\n" + (r.stdout + r.stderr).strip())
@@ -195,7 +202,9 @@ def run_tests(root, p):
         return 0
     lua = find_tool("LUA51", "lua5.1")
     if not lua:
-        missing("a Lua 5.1 lua", "set LUA51 or put lua5.1 on PATH; running the tests with `lua` instead")
+        if ci():
+            raise Fail("a Lua 5.1 lua not found (set LUA51 or put lua5.1 on PATH)")
+        # A newer Lua runs the tests locally; CI runs them under 5.1 (number formatting differs: 6/2 is "3.0").
         lua = find_tool("LUA", "lua")
         if not lua:
             raise Fail("no lua to run the tests")
@@ -223,6 +232,7 @@ def check(root, names):
     check_syntax(root, files + tools)
     if files:
         check_luacheck(root, files)
+    check_luacheck(os.path.dirname(HERE), tools)  # the harness itself, against this repo's .luacheckrc
     n = sum(run_tests(root, p) for p in plugins)
     print(f"checked {len(plugins)} plug-in(s), {len(files)} Lua file(s), {n} test file(s)")
     return plugins
