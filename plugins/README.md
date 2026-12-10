@@ -16,8 +16,8 @@ the plug-in does: `ccb: Rename by capture time`. It marks our plug-ins in the me
 
   ```lua
   return {
-    LrSdkVersion = 13.0,
-    LrSdkMinimumVersion = 13.0,   -- the oldest LrC it's tested on
+    LrSdkVersion = 15.3,          -- the newest SDK whose features it uses (the docs we develop with)
+    LrSdkMinimumVersion = 15.0,   -- the oldest LrC it runs on; LrC won't load it below this
     LrToolkitIdentifier = "io.github.clydecbrown.lightroom.<name>",  -- never changes after the first release
     LrPluginName = LOC "$$$/<Name>/PluginName=ccb: <What it does>",
     LrPluginInfoUrl = "https://github.com/clydecbrown/lightroom-plugins/tree/main/plugins/<name>",

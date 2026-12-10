@@ -7,8 +7,13 @@ and releases, and `plugins/README.md` explains how to add a plug-in.
 ## Start here
 
 - **The host's contract is Adobe's Lightroom Classic SDK** (API reference and programmer's guide) for the
-  `LrSdkVersion` a plug-in declares. LrC runs **Lua 5.1**: no `goto`, `//`, bitwise operators, `<const>`,
-  `table.unpack` (use `unpack`) or `utf8`. `lrp.py check` parses with a 5.1 `luac` to catch these.
+  `LrSdkVersion` a plug-in declares: 15.3, with `LrSdkMinimumVersion` 15.0. The API reference gives each call's
+  "First supported in version", and one newer than 15.0 needs a check of `LrApplication.versionTable()` before
+  use, with a fallback or a message. In SDK 15.3 that's `catalog:getPhotosAvailableForEditing`,
+  `catalog:pasteSettings`, `photo:isAvailableForEditing`, `photo:needsUpdateAISettings` and
+  `LrDevelopController.setEnhance`.
+- LrC runs **Lua 5.1**: no `goto`, `//`, bitwise operators, `<const>`, `table.unpack` (use `unpack`) or `utf8`.
+  luacheck catches the library calls and CI's Lua 5.1 `luac` the syntax.
 - **Quality gate before every commit: `python3 tools/lrp.py check`** (layout, Lua 5.1 syntax, luacheck, each
   plug-in's tests) and `python3 tools/test_lrp.py` when `tools/` changed. Commit only green states, one topic per
   commit, and never mix two plug-ins in one commit.
