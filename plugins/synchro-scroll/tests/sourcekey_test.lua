@@ -1,5 +1,5 @@
 local t = require "lrtest"
-local Source = require "Source"
+local Source = require "SourceKey"
 
 t.test("folder keys drop a trailing slash but keep the root", function()
   t.eq(Source.folder_key("/a/b/"), "/a/b")

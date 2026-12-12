@@ -8,7 +8,7 @@ local LrLogger = import "LrLogger"
 local LrTasks = import "LrTasks"
 local Json = require "Json"
 local Snapshot = require "Snapshot"
-local Source = require "Source"
+local Source = require "SourceKey"
 local Sync = require "Sync"
 local Transport = require "Transport"
 
