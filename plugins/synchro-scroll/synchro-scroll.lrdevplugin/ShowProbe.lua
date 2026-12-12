@@ -73,6 +73,8 @@ LrTasks.startAsyncTask(function()
         f:static_text { title = "Cf port" }, f:edit_field { value = LrView.bind "cfPort", width_in_chars = 6 },
         f:static_text { title = "Token file" }, f:edit_field { value = LrView.bind "tokenFile", width_in_chars = 28 },
       },
+      f:row { f:static_text { title = "Spool dir" },
+        f:edit_field { value = LrView.bind "spoolDir", width_in_chars = 50 } },
       f:row { f:static_text { title = "Index" }, f:edit_field { value = LrView.bind "index", width_in_chars = 50 },
         f:push_button { title = "Apply", action = function() reopen() end } },
       f:static_text { title = LrView.bind "status", width_in_chars = 80, height_in_lines = 4, font = "<system/small>" },

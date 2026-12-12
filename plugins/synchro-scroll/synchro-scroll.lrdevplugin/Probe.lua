@@ -148,7 +148,11 @@ function M:evaluate(via)
     if self.observed == nil or #changes > 0 then
       local hinted = self.hint
       self.hint = false
-      if via == "poll" and self.observed ~= nil then
+      local sel_changed = false
+      for _, c in ipairs(changes) do
+        if c == "active" or c == "selected" then sel_changed = true end
+      end
+      if via == "poll" and self.observed ~= nil and sel_changed then
         self.stats.poll_sel = self.stats.poll_sel + 1
         if not hinted then self.stats.poll_only = self.stats.poll_only + 1 end
       end

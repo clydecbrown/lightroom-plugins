@@ -31,6 +31,7 @@ MODULES = {"library", "develop", "map", "book", "slideshow", "print", "web"}
 CF_VIEW_TO_WIRE = {"detail": "loupe", "squareGrid": "grid", "photoGrid": "grid", "compare": "compare", "survey": "survey"}
 WIRE_VIEW_TO_CF = {"loupe": "view.detail", "grid": "view.squareGrid", "compare": "view.compare", "survey": "view.survey"}
 MAX_SELECTED = 5000
+DEFAULT_SPOOL = os.path.expanduser("~/Library/Caches/synchro-scroll")
 
 
 # ---------------------------------------------------------------------------------------------------- logging
@@ -471,7 +472,8 @@ def main():
         if name == "run":
             s.add_argument("--lrc-send-port", type=int, default=19491, help="the plug-in's send socket (we read it)")
             s.add_argument("--lrc-recv-port", type=int, default=19492, help="the plug-in's receive socket (we write it)")
-            s.add_argument("--spool", help="use files in this directory instead of sockets")
+            s.add_argument("--spool", nargs="?", const=DEFAULT_SPOOL,
+                           help=f"use files in this directory instead of sockets (default {DEFAULT_SPOOL}, the plug-in's)")
             s.add_argument("--direction", choices=("both", "to-cf", "to-lrc"), default="both")
             s.add_argument("--poll", type=float, default=0.1, help="seconds between Cf state polls")
             s.add_argument("--quiet", type=float, default=0.5, help="hold local changes this long after applying")
