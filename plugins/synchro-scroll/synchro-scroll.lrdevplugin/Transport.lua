@@ -25,7 +25,6 @@ local function shell_quote(s)
 end
 
 local function open_socket(o)
-  local framer = Lines.new()
   local tr = { describe = string.format("sockets %d (out) / %d (in)", M.SEND_PORT, M.RECV_PORT), connected = {} }
   local function cb(name)
     return {
@@ -58,7 +57,7 @@ local function open_socket(o)
     onMessage = function(_, m)
       -- what onMessage hands over (whole line? a chunk?) is one of the things the probe records
       o.log("socket-chunk", { bytes = #tostring(m) })
-      for _, line in ipairs(framer:feed(tostring(m))) do o.on_line(line) end
+      for _, line in ipairs(Lines.messages(tostring(m))) do o.on_line(line) end
     end,
   }
   function tr.send(line) tr.sender:send(line .. "\n") end

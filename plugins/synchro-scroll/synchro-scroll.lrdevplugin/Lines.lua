@@ -40,4 +40,16 @@ function M:feed(chunk)
   return out
 end
 
+-- Lines of a message that is already framed. LrSocket's `onMessage` delivers one line per call with the newline
+-- stripped (seen live: a 207-byte JSON line arrived as 207 bytes), so a framer waiting for "\n" never fires.
+-- Splits anyway, in case a message holds several lines.
+function M.messages(text)
+  local out = {}
+  if type(text) ~= "string" then return out end
+  for line in (text .. "\n"):gmatch("(.-)\r?\n") do
+    if line ~= "" then out[#out + 1] = line end
+  end
+  return out
+end
+
 return M
