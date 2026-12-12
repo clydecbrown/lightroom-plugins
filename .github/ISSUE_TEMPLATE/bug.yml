@@ -8,6 +8,7 @@ body:
     attributes:
       label: Which plug-in?
       options:
+        - synchro-scroll
         - Shared code, CI or the repository
     validations:
       required: true
