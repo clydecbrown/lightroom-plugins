@@ -201,6 +201,14 @@ class Cf:
         return self.call("engine.execute", {"command": command, "params": params or {}})
 
 
+def collection_key(key):
+    """'<catalog path>:<local id>' with the catalog path's symlinks resolved, as LrC reports it."""
+    if not isinstance(key, str) or ":" not in key:
+        return key
+    path, _, ident = key.rpartition(":")
+    return os.path.realpath(path) + ":" + ident
+
+
 class Mapping:
     """LrC uuid <-> Chromaforge photo id, from the library's Interop/lightroom-index.json."""
 
@@ -211,8 +219,9 @@ class Mapping:
         self.to_cf = {u.upper(): i for u, i in photos.items()}
         self.to_lrc = {i: u for u, i in photos.items()}
         colls = idx.get("collections", {})
-        self.album_of = dict(colls)  # "<catalog path>:<local id>" -> Cf album id
-        self.coll_of = {i: k for k, i in colls.items()}
+        # "<catalog path>:<local id>" (path canonical) <-> Cf album id
+        self.album_of = {collection_key(k): i for k, i in colls.items()}
+        self.coll_of = {i: collection_key(k) for k, i in colls.items()}
 
     def cf_ids(self, uuids):
         ids, missing = [], []
@@ -271,7 +280,7 @@ def source_to_cf(src, mapping, cf=None):
     if kind == "all":
         return {"kind": "all"}, None
     if kind == "collection":
-        album = mapping.album_of.get(src.get("key"))
+        album = mapping.album_of.get(collection_key(src.get("key")))
         return ({"kind": "album", "id": album}, None) if album is not None else (None, "collection not in index")
     if kind == "folder":
         path = cf_folder_path(cf, src.get("key")) if cf else src.get("key")
