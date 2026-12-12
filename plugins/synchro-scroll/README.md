@@ -1,6 +1,6 @@
 # ccb: Synchro Scroll (probe)
 
-Work in progress: a probe for keeping Lightroom Classic's navigation (selection, module, source) in step with
+Work in progress (probe; the helper is expected to be replaced by Chromaforge connecting to LrC's sockets itself): a probe for keeping Lightroom Classic's navigation (selection, module, source) in step with
 Chromaforge, in either or both directions. Not released.
 
 **Plug-in menu:** File ▸ Plug-in Extras ▸ Synchro Scroll probe… (or Library ▸ Plug-in Extras) opens a floating
