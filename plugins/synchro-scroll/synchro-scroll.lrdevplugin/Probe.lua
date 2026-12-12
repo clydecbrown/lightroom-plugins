@@ -304,6 +304,16 @@ function M:apply(state, sent_ts)
       LrApplicationView.showView(state.view)
       done[#done + 1] = "view"
     end
+    -- Record what LrC really ended up showing: a part that didn't take (a folder LrC can't find) is ours to keep, not
+    -- a user action to report back to the leader.
+    LrTasks.sleep(0.2)
+    local actual = self:read_state()
+    if actual then
+      self.sync:applied(actual)
+      self.observed = actual
+      local diff = Snapshot.changes(state, actual)
+      if #diff > 0 then done[#done + 1] = "MISMATCH:" .. table.concat(diff, "+") end
+    end
     self.stats.applied = self.stats.applied + 1
     self:log("applied", { did = table.concat(done, "+"), missing = missing,
       lat_ms = sent_ts and string.format("%.0f", (now() - sent_ts) * 1000) or "?" })

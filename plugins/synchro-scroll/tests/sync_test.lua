@@ -76,4 +76,18 @@ t.test("a newer remote snapshot is applied even when we have local state", funct
   t.eq(apply.active, "u9")
 end)
 
+t.test("a part that didn't apply is kept, not reported back as a user change", function()
+  local s, set = new("lrc")
+  s:local_state(A)
+  local wanted = { module = "library", active = "u2", selected = { "u2" }, source = { kind = "folder", key = "/x" } }
+  s:applied(wanted)
+  -- the app ends up on 'all' instead (folder not found): record the real state
+  local actual = { module = "library", active = "u2", selected = { "u2" }, source = { kind = "all", key = "all" } }
+  s:applied(actual)
+  set(2)
+  t.eq(s:local_state(actual), nil)
+  -- but a real change afterwards is sent
+  t.ok(s:local_state({ module = "library", active = "u3", selected = { "u3" }, source = actual.source }) ~= nil)
+end)
+
 t.done()

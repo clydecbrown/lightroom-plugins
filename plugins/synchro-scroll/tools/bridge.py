@@ -230,7 +230,26 @@ class Mapping:
 
 
 def folder_key(path):
-    return path.rstrip("/") or "/" if isinstance(path, str) else None
+    """A folder path in one canonical form: symlinks resolved (LrC reports real paths, Cf keeps the ones it
+    imported, e.g. through /tmp or a symlinked folder), no trailing slash."""
+    if not isinstance(path, str):
+        return None
+    return os.path.realpath(path).rstrip("/") or "/"
+
+
+def cf_folder_path(cf, key):
+    """The path Chromaforge lists (library.folders) for a wire folder key, or None."""
+    r = cf.execute("library.folders")
+    if not r.get("ok"):
+        return None
+    want = folder_key(key)
+    stack = list(r["result"])
+    while stack:
+        n = stack.pop()
+        if n.get("selectable") and folder_key(n.get("path")) == want:
+            return n["path"]
+        stack.extend(n.get("children", []))
+    return None
 
 
 def source_to_wire(st, mapping):
@@ -246,7 +265,7 @@ def source_to_wire(st, mapping):
     return None
 
 
-def source_to_cf(src, mapping):
+def source_to_cf(src, mapping, cf=None):
     """(command params for library.source, None) or (None, why not)."""
     kind = src.get("kind")
     if kind == "all":
@@ -255,7 +274,8 @@ def source_to_cf(src, mapping):
         album = mapping.album_of.get(src.get("key"))
         return ({"kind": "album", "id": album}, None) if album is not None else (None, "collection not in index")
     if kind == "folder":
-        return {"kind": "libraryFolder", "path": folder_key(src.get("key"))}, None
+        path = cf_folder_path(cf, src.get("key")) if cf else src.get("key")
+        return ({"kind": "libraryFolder", "path": path}, None) if path else (None, "folder not in library")
     return None, f"unsupported kind {kind}"
 
 
@@ -291,7 +311,7 @@ def apply_to_cf(cf, mapping, state, log):
         r = cf.execute("module.switch", {"module": state["module"]})
         done["module"] = r.get("ok") or r.get("error")
     if state.get("source"):
-        params, why = source_to_cf(state["source"], mapping)
+        params, why = source_to_cf(state["source"], mapping, cf)
         cur = cf.execute("library.state")
         if params and cur.get("ok") and source_to_wire(cur["result"], mapping) and \
                 source_key(source_to_wire(cur["result"], mapping)) == source_key(state["source"]):
@@ -471,6 +491,16 @@ def cmd_run(a, log):
         sync.applied(state)
         try:
             done = apply_to_cf(cf, mapping, state, log)
+            # Record what Cf really ended up showing: if something didn't take (a source Cf lacks), that divergence
+            # is ours to keep, not a user action to report back to the leader.
+            actual = cf_state(cf, mapping)
+            if actual is not None:
+                actual.pop("_missing", None)
+                sync.applied(actual)
+                if not equal(actual, state):
+                    log("apply-mismatch", wanted_module=state.get("module"), got_module=actual.get("module"),
+                        wanted_source=state.get("source"), got_source=actual.get("source"),
+                        same_selection=set_key(actual.get("selected")) == set_key(state.get("selected")))
         except (OSError, ConnectionError, ValueError) as e:
             log("cf-apply-error", error=str(e))
             return
