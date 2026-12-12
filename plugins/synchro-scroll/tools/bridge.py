@@ -206,9 +206,13 @@ class Mapping:
 
     def __init__(self, index_path):
         with open(index_path, encoding="utf-8") as f:
-            photos = json.load(f).get("photos", {})
+            idx = json.load(f)
+        photos = idx.get("photos", {})
         self.to_cf = {u.upper(): i for u, i in photos.items()}
         self.to_lrc = {i: u for u, i in photos.items()}
+        colls = idx.get("collections", {})
+        self.album_of = dict(colls)  # "<catalog path>:<local id>" -> Cf album id
+        self.coll_of = {i: k for k, i in colls.items()}
 
     def cf_ids(self, uuids):
         ids, missing = [], []
@@ -223,6 +227,36 @@ class Mapping:
             u = self.to_lrc.get(i)
             (out.append(u) if u else missing.append(i))
         return out, missing
+
+
+def folder_key(path):
+    return path.rstrip("/") or "/" if isinstance(path, str) else None
+
+
+def source_to_wire(st, mapping):
+    """Cf's library.state source as a wire source, or None when LrC can't be told (a Cf-only album, memories...)."""
+    src = st.get("source") or {}
+    kind = src.get("kind")
+    if kind == "all":
+        return {"kind": "all", "key": "all", "name": st.get("sourceLabel", "")}
+    if kind == "album" and src.get("id") in mapping.coll_of:
+        return {"kind": "collection", "key": mapping.coll_of[src["id"]], "name": st.get("sourceLabel", "")}
+    if kind == "libraryFolder" and st.get("libraryFolder"):
+        return {"kind": "folder", "key": folder_key(st["libraryFolder"]), "name": st.get("sourceLabel", "")}
+    return None
+
+
+def source_to_cf(src, mapping):
+    """(command params for library.source, None) or (None, why not)."""
+    kind = src.get("kind")
+    if kind == "all":
+        return {"kind": "all"}, None
+    if kind == "collection":
+        album = mapping.album_of.get(src.get("key"))
+        return ({"kind": "album", "id": album}, None) if album is not None else (None, "collection not in index")
+    if kind == "folder":
+        return {"kind": "libraryFolder", "path": folder_key(src.get("key"))}, None
+    return None, f"unsupported kind {kind}"
 
 
 def cf_state(cf, mapping):
@@ -244,6 +278,9 @@ def cf_state(cf, mapping):
     if view and u.get("module") == "library":
         state["view"] = view
     state["_missing"] = len(missing)
+    wire_src = source_to_wire(st, mapping)
+    if wire_src:
+        state["source"] = wire_src
     return state
 
 
@@ -253,6 +290,17 @@ def apply_to_cf(cf, mapping, state, log):
     if state.get("module"):
         r = cf.execute("module.switch", {"module": state["module"]})
         done["module"] = r.get("ok") or r.get("error")
+    if state.get("source"):
+        params, why = source_to_cf(state["source"], mapping)
+        cur = cf.execute("library.state")
+        if params and cur.get("ok") and source_to_wire(cur["result"], mapping) and \
+                source_key(source_to_wire(cur["result"], mapping)) == source_key(state["source"]):
+            done["source"] = "same"
+        elif params:
+            r = cf.execute("library.source", params)
+            done["source"] = r.get("ok") or r.get("error")
+        else:
+            done["source"] = why
     ids, missing = mapping.cf_ids(state.get("selected", []))
     if ids:
         act = mapping.to_cf.get(str(state.get("active", "")).upper(), ids[0])

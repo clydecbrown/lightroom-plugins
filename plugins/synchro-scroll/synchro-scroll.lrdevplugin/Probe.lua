@@ -8,6 +8,7 @@ local LrLogger = import "LrLogger"
 local LrTasks = import "LrTasks"
 local Json = require "Json"
 local Snapshot = require "Snapshot"
+local Source = require "Source"
 local Sync = require "Sync"
 local Transport = require "Transport"
 
@@ -87,16 +88,25 @@ function M:uuid(photo)
 end
 
 local function describe_source(catalog, s)
-  if type(s) == "string" then return { kind = s, key = s, name = s } end
+  if type(s) == "string" then
+    if s == catalog.kAllPhotos then return { kind = "all", key = "all", name = "All Photographs" } end
+    if s == catalog.kQuickCollectionIdentifier then
+      return { kind = "quickCollection", key = s, name = "Quick Collection" }
+    end
+    return { kind = s, key = s, name = s }
+  end
   local ok, ty = pcall(function() return s:type() end)
   if not ok then return nil end
   if ty == "LrFolder" then
-    return { kind = "folder", key = s:getPath(), name = s:getName() }
+    return { kind = "folder", key = Source.folder_key(s:getPath()), name = s:getName() }
   elseif ty == "LrCollection" or ty == "LrPublishedCollection" then
-    return { kind = "collection", key = catalog:getPath() .. ":" .. tostring(s.localIdentifier), name = s:getName() }
+    local key = Source.collection_key(catalog:getPath(), s.localIdentifier)
+    return { kind = "collection", key = key, name = s:getName() }
   end
   return { kind = ty, key = tostring(s.localIdentifier), name = pcall(s.getName, s) and s:getName() or ty }
 end
+
+local current_source -- defined below
 
 -- The current navigation state as a snapshot, or nil + a message.
 function M:read_state()
@@ -112,15 +122,37 @@ function M:read_state()
     end
     if #targets == 0 then state.selected[1] = state.active end
   end
-  local sources = catalog:getActiveSources() or {}
-  if sources[1] ~= nil then
-    local d = describe_source(catalog, sources[1])
-    if d then
-      if #sources > 1 then d.name = d.name .. " (+" .. (#sources - 1) .. ")" end
-      state.source = d
-    end
-  end
+  state.source = current_source(catalog)
   return state
+end
+
+current_source = function(catalog)
+  local sources = catalog:getActiveSources() or {}
+  if sources[1] == nil then return nil end
+  local d = describe_source(catalog, sources[1])
+  if d and #sources > 1 then d.name = d.name .. " (+" .. (#sources - 1) .. ")" end
+  return d
+end
+
+-- Make `src` the active source. Returns a short note for the log ("ok", "not found", "unsupported kind"...).
+local function apply_source(catalog, src)
+  if Source.same(src, current_source(catalog)) then return "same" end
+  if src.kind == "all" then
+    catalog:setActiveSources(catalog.kAllPhotos)
+    return "ok"
+  elseif src.kind == "folder" then
+    local folder = catalog:getFolderByPath(src.key)
+    if not folder then return "folder not found" end
+    catalog:setActiveSources({ folder })
+    return "ok"
+  elseif src.kind == "collection" then
+    local id = Source.collection_id(src.key)
+    local coll = id and catalog:getCollectionByLocalIdentifier(id)
+    if not coll then return "collection not found" end
+    catalog:setActiveSources({ coll })
+    return "ok"
+  end
+  return "unsupported kind " .. tostring(src.kind)
 end
 
 -- ---------------------------------------------------------------------------------------------- evaluating
@@ -250,6 +282,11 @@ function M:apply(state, sent_ts)
       LrApplicationView.switchToModule(state.module)
       LrTasks.sleep(0.05)
       done[#done + 1] = "module"
+    end
+    if state.source and (state.module == nil or state.module == "library") then
+      local note = apply_source(catalog, state.source)
+      done[#done + 1] = "source:" .. note:gsub(" ", "_")
+      if note == "ok" then LrTasks.sleep(0.1) end
     end
     local photos, missing = {}, 0
     for _, u in ipairs(state.selected) do
