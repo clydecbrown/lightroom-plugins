@@ -10,9 +10,9 @@ local Follow = require "Follow"
 local Prefs = require "Prefs"
 
 local HELP = "Keeps Lightroom Classic and Chromaforge on the same photos: selection, module, and folder or "
-  .. "collection (loupe/grid goes from Chromaforge to LrC only). Chromaforge must be running with a control port "
-  .. "(it writes control-token-<port> in its settings folder) and have imported this catalog. Nothing is "
-  .. "installed or launched for you; closing this window leaves the feature running."
+  .. "collection (loupe/grid goes from Chromaforge to LrC only). In Chromaforge, turn on the setting that lets "
+  .. "other apps control it, and have it open a library imported from this catalog. The plug-in starts a small "
+  .. "relay of its own and stops it when you switch off or quit. Closing this window leaves the feature running."
 
 LrTasks.startAsyncTask(function()
   LrFunctionContext.callWithContext("synchro-follow-window", function(context)

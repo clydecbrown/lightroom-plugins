@@ -1,48 +1,57 @@
-# ccb: Synchro Scroll (probe)
+# ccb: Synchro Scroll
 
-Work in progress (probe; the helper is expected to be replaced by Chromaforge connecting to LrC's sockets itself): a probe for keeping Lightroom Classic's navigation (selection, module, source) in step with
-Chromaforge, in either or both directions. Not released.
+Keeps Lightroom Classic (LrC) and Chromaforge on the same photos. Select a photo, switch module, or open a folder or
+collection in one app and the other follows. Chromaforge needs a copy of your catalog imported from the same Lightroom
+catalog (`library.importLightroom`). macOS only. Not released yet.
 
-**Plug-in menu:** File ▸ Plug-in Extras ▸ Synchro Scroll probe… (or Library ▸ Plug-in Extras) opens a floating
-window that stays open while you work. It logs every navigation change it can see, with a timestamp.
+## Using it
 
-## What LrC lets a plug-in see
+1. In Chromaforge, turn on the setting that lets other apps control it (its control port). The plug-in finds the port
+   and its token by itself; you type nothing.
+2. In LrC, add `synchro-scroll.lrdevplugin` in the Plug-in Manager.
+3. Choose **Plug-in Extras ▸ Follow Chromaforge: switch on or off**, or open **Follow Chromaforge window…** (it shows the
+   status, a direction choice and the recent log). The window is optional: following runs without it.
 
-- Selection and the active source (folder/collection) change: pushed, by the floating window's observers.
-- Module and the library filter: polled every 0.1 s (no observer exists).
-- Loupe vs grid (`e` / `g`): not visible at all, so the probe can't send it. It can set it (`showView`) when
-  Chromaforge sends it.
+The status reads "Waiting for Chromaforge" until it is running with its control port on, then "Following Chromaforge".
+If Chromaforge quits, restarts or opens another library, the plug-in reconnects and reloads its photo mapping on its own.
+**Direction** is *Both* (default), *Follow Chromaforge* (LrC only receives) or *Lead* (LrC only sends).
 
-## Modes and transports
+What is kept in step: selection and the active photo, the module, the source (all photographs, a folder, a collection),
+and the view (loupe or grid, Chromaforge to LrC only: LrC doesn't expose its own). Typical delay is about 0.1 s from LrC
+to Chromaforge and about 0.3 s the other way (Chromaforge is polled).
 
-Modes: observe only; LrC → Chromaforge; LrC ← Chromaforge; both. Snapshots, not keystrokes, go over the wire
-(`{module, view, active, selected, source}` with photos as LrC uuids, plus `origin`, `epoch`, `seq`), so a side
-applies the absolute state and ignores echoes.
+## How it works
 
-Transports (`Transport.lua`): LrSocket pair + helper (`tools/bridge.py`), spool files + helper, or one helper process
-per event (send only). LrSocket only listens, and Chromaforge's control port isn't HTTP, hence the helper.
+LrC's plug-in SDK can only *listen* on localhost, so the plug-in binds two sockets (ports 19491 and 19492) and starts
+`relay.sh`, three `nc` processes joined by two FIFOs, which connects them to Chromaforge's control port. The relay proves
+itself with a random per-run token before the plug-in sends anything. It exits when any end closes, so switching off,
+reloading the plug-in, quitting or force-quitting LrC leaves no process behind.
 
-## Running it
+Chromaforge's control port and token are found from its `control-token-<port>` files in its settings folder
+(`~/Library/Application Support/Chromaforge`, or the folder named by `CHROMAFORGE_CONFIG_DIR`), checked with a quick
+request to skip the leftover file of a crashed run. For development, a file
+`~/Library/Caches/synchro-scroll/follow.json` containing `{"cfgDir": "<folder>"}` points discovery at another settings folder.
 
-1. A Chromaforge library imported from the same (scratch) catalog: its `Interop/lightroom-index.json` maps LrC photo
-   uuids to Chromaforge ids. Start Chromaforge with `--control 19481 --control-token <64 hex>`.
-2. `python3 -I tools/bridge.py run --token-file <file holding the token> --index <library>/Interop/lightroom-index.json`
-   (`--spool DIR` for the file transport). `tools/fake_lrc.py` stands in for LrC to test the bridge alone.
-3. Add `synchro-scroll.lrdevplugin` in the Plug-in Manager, open the probe window, pick mode and transport, and fill in
-   the token file and index paths.
-
-Log: `~/Library/Logs/Adobe/Lightroom/LrClassicLogs/SynchroScroll.log`; the bridge logs JSON lines on stderr.
+Photos are matched through the `Interop/lightroom-index.json` that Chromaforge writes when it imports a Lightroom
+catalog: LrC photo uuids to Chromaforge ids, and collections by catalog path and id.
 
 ## What it changes
 
 - **Catalog:** nothing is written. It reads the selection, the active sources, the library filter and each selected
-  photo's `uuid`. In the receiving modes it changes the *selection*, the module and the view (`setSelectedPhotos`,
-  `switchToModule`, `showView`), which is navigation, not catalog data.
-- **Files:** a log under `~/Library/Logs/Adobe/Lightroom/LrClassicLogs/`; with the file transport, two `.jsonl` files
-  in the spool folder (default `~/Library/Caches/synchro-scroll`). Plug-in preferences hold the mode and paths.
-- **Other programs:** listens on localhost ports 19491 and 19492 (socket transport); with the process-per-event
-  transport it runs `/usr/bin/python3 tools/bridge.py oneshot …` for each change. The helper talks to Chromaforge's
-  control port on 127.0.0.1.
+  photo's `uuid`. When Chromaforge leads it changes LrC's *selection*, module, source and view
+  (`setSelectedPhotos`, `switchToModule`, `setActiveSources`, `showView`), which is navigation, not catalog data.
+- **Files:** a log under `~/Library/Logs/Adobe/Lightroom/LrClassicLogs/` (`SynchroScroll.log`); a small scratch file in
+  the system temp folder for resolving real paths; plug-in preferences hold on/off and the direction.
+- **Other programs:** listens on localhost ports 19491 and 19492; runs `/bin/bash relay.sh` and `nc`, and a short `/bin/sh`
+  script that resolves symlinks in folder paths (`cd -P`; the SDK has no realpath). The relay talks to Chromaforge's control port on 127.0.0.1 only. Any program of yours that can read
+  Chromaforge's settings folder can drive Chromaforge while its control port is on; that is Chromaforge's setting, not
+  this plug-in's.
 - **Deletes nothing.**
+
+## Developing
+
+`python3 tools/lrp.py check` at the top of the repo runs the Lua tests. Two script tests are run by hand with
+`python3 -I`: `tests/relay_test.py` (the relay against `tools/fake_cf.py` and `tools/fake_lrc.py`, no apps needed) and
+`tests/latency_test.py`. `tools/latency.py` summarises the latency lines the plug-in writes to its log.
 
 Releases: https://github.com/clydecbrown/lightroom-plugins/releases?q=synchro-scroll-v&expanded=true
