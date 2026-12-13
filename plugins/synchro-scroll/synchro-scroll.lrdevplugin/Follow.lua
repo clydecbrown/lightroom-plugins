@@ -143,67 +143,88 @@ function M.run(context, last_port)
     end
   end
 
-  local function callbacks(name)
-    return {
-      onConnected = function()
-        conn[name] = true
-        try_open()
-      end,
-      onClosed = function()
-        conn[name] = false
-        trusted = false
-        -- a closed listener does not accept again by itself; without this the next relay finds nobody home
-        -- (the send socket never reads, so it can't see a close itself: reconnect both)
-        if not S.stop then
-          LrTasks.startAsyncTask(function()
-            for _, sock in ipairs { sender, receiver } do
-              local ok, err = LrTasks.pcall(function() sock:reconnect() end)
-              log("socket-reconnect", { which = sock == sender and "send" or "receive", ok = ok, err = tostring(err) })
-            end
-          end)
-        end
-        if opened then
-          opened = false
-          client:on_closed()
-          S.reset = true
-          log("link-down", { which = name })
-        end
-      end,
-      onError = function(s, err)
-        if err == "timeout" then s:reconnect() else log("socket-error", { which = name, err = tostring(err) }) end
-      end,
-    }
-  end
-
   client = CfClient.new {
     token = "", clock = LrDate.currentTime, timeout = 3,
     send = function(line) if sender then sender:send(line .. "\n") end end,
     on_state = function(st) log("cf-client", { state = st }) end,
     reconnect = function() end,
   }
-  local a, b = callbacks("send"), callbacks("receive")
-  sender = LrSocket.bind {
-    functionContext = context, plugin = _PLUGIN, port = SEND_PORT, mode = "send",
-    onConnected = a.onConnected, onClosed = a.onClosed, onError = a.onError, onMessage = function() end,
-  }
-  receiver = LrSocket.bind {
-    functionContext = context, plugin = _PLUGIN, port = RECV_PORT, mode = "receive",
-    onConnected = b.onConnected, onClosed = b.onClosed, onError = b.onError,
-    onMessage = function(_, m)
-      for _, line in ipairs(Lines.messages(tostring(m))) do
-        if trusted then
-          client:on_line(line)
-        elseif Handshake.accepts(link_token, line) then
-          trusted = true
-          log("link-trusted", {})
-          try_open()
-        else
-          rejected = rejected + 1
-          if rejected <= 3 then log("link-rejected", { bytes = #line }) end
+
+  -- A listener is finished once its connection closes (SDK: onClosed), and reconnect() is only for timeouts, so
+  -- when the link goes down both sockets are closed and a fresh pair is bound for the next relay.
+  local gen, reopening, open_sockets = 0, false, nil
+  local function reopen(delay)
+    if reopening or S.stop then return end
+    reopening = true
+    gen = gen + 1 -- callbacks of the old sockets stop counting
+    LrTasks.startAsyncTask(function()
+      for _, sock in ipairs { sender, receiver } do LrTasks.pcall(function() sock:close() end) end
+      LrTasks.sleep(delay)
+      reopening = false
+      if not S.stop then open_sockets() end
+    end)
+  end
+
+  local function callbacks(name, mine)
+    return {
+      onConnected = function()
+        if mine ~= gen then return end
+        conn[name] = true
+        try_open()
+      end,
+      onClosed = function()
+        if mine ~= gen then return end
+        conn[name], trusted = false, false
+        if opened then
+          opened = false
+          client:on_closed()
+          S.reset = true
+          log("link-down", { which = name })
         end
-      end
-    end,
-  }
+        reopen(0.5)
+      end,
+      onError = function(s, err)
+        if mine ~= gen then return end
+        if err == "timeout" then
+          s:reconnect()
+        else
+          log("socket-error", { which = name, err = tostring(err) })
+          reopen(2)
+        end
+      end,
+    }
+  end
+
+  function open_sockets()
+    local my = gen
+    conn.send, conn.receive, trusted = false, false, false
+    local a, b = callbacks("send", my), callbacks("receive", my)
+    sender = LrSocket.bind {
+      functionContext = context, plugin = _PLUGIN, port = SEND_PORT, mode = "send",
+      onConnected = a.onConnected, onClosed = a.onClosed, onError = a.onError, onMessage = function() end,
+    }
+    receiver = LrSocket.bind {
+      functionContext = context, plugin = _PLUGIN, port = RECV_PORT, mode = "receive",
+      onConnected = b.onConnected, onClosed = b.onClosed, onError = b.onError,
+      onMessage = function(_, m)
+        if my ~= gen then return end
+        for _, line in ipairs(Lines.messages(tostring(m))) do
+          if trusted then
+            client:on_line(line)
+          elseif Handshake.accepts(link_token, line) then
+            trusted = true
+            log("link-trusted", {})
+            try_open()
+          else
+            rejected = rejected + 1
+            if rejected <= 3 then log("link-rejected", { bytes = #line }) end
+          end
+        end
+      end,
+    }
+    log("sockets-open", { gen = my })
+  end
+  open_sockets()
 
   -- keep the relay alive; it connects the two listeners to whichever Chromaforge answers
   local found
