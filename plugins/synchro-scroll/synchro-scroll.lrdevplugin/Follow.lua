@@ -149,9 +149,11 @@ function M.run(context, last_port)
         conn[name] = true
         try_open()
       end,
-      onClosed = function()
+      onClosed = function(s)
         conn[name] = false
         trusted = false
+        -- a closed listener does not accept again by itself; without this the next relay finds nobody home
+        if s and not S.stop then s:reconnect() end
         if opened then
           opened = false
           client:on_closed()
