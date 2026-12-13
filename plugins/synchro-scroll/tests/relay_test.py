@@ -17,6 +17,8 @@ RELAY = os.path.join(ROOT, "synchro-scroll.lrdevplugin", "relay.sh")
 FAKE_LRC = os.path.join(ROOT, "tools", "fake_lrc.py")
 FAKE_CF = os.path.join(ROOT, "tools", "fake_cf.py")
 SEND, RECV, CF, TOKEN = 19591, 19592, 19581, "t0k"
+HELLO_TOKEN = "00112233445566778899aabbccddeeff"
+ENV = dict(os.environ, SYNCHRO_TOKEN=HELLO_TOKEN)
 
 
 def leftovers():
@@ -66,7 +68,7 @@ class RelayTest(unittest.TestCase):
             self.assertEqual((self.next_line(cf, 5) or "").strip(), "listening")
         lrc = self.start("python3", "-I", FAKE_LRC, str(SEND), str(RECV))
         time.sleep(0.5)
-        relay = self.start("/bin/bash", RELAY, str(SEND), str(RECV), str(CF))
+        relay = self.start("/bin/bash", RELAY, str(SEND), str(RECV), str(CF), env=ENV)
         time.sleep(1.0)
         return cf, lrc, relay
 
@@ -88,6 +90,34 @@ class RelayTest(unittest.TestCase):
         self.assertGreater(len(r), 13000)
         r = self.ask(lrc, '{"id":3,"method":"engine.execute","params":{"command":"library.state","params":{}}}', 3)
         self.assertIn("All Photographs", r)
+
+    def test_hello_with_the_token_is_the_first_line_into_lrc(self):
+        _, lrc, _ = self.rig()
+        first = None
+        end = time.time() + 3
+        while time.time() < end and first is None:
+            got = self.next_line(lrc, 0.2)
+            if got and got.startswith("<"):
+                first = got
+        self.assertIsNotNone(first, "no line reached LrC's receive socket")
+        self.assertIn('"t":"hello"', first.replace(" ", ""))
+        self.assertIn(HELLO_TOKEN, first)
+
+    def test_nothing_connects_without_a_token(self):
+        lrc = self.start("python3", "-I", FAKE_LRC, str(SEND), str(RECV))
+        time.sleep(0.5)
+        env = {k: v for k, v in os.environ.items() if k != "SYNCHRO_TOKEN"}
+        relay = self.start("/bin/bash", RELAY, str(SEND), str(RECV), str(CF), env=env)
+        time.sleep(1.0)
+        self.assertEqual(relay.poll(), 2)
+        self.assertEqual(leftovers(), [])
+        seen = []
+        while True:
+            line = self.next_line(lrc, 0.2)
+            if line is None:
+                break
+            seen.append(line)
+        self.assertFalse([x for x in seen if "connected" in x], seen)
 
     def test_gone_when_lrc_quits(self):
         _, lrc, relay = self.rig()
@@ -117,7 +147,7 @@ class RelayTest(unittest.TestCase):
         self.assertEqual((self.next_line(cf, 5) or "").strip(), "listening")
         self.start("python3", "-I", FAKE_LRC, str(SEND), str(RECV))
         time.sleep(0.5)
-        self.start("/bin/bash", RELAY, str(SEND), str(RECV), str(CF))
+        self.start("/bin/bash", RELAY, str(SEND), str(RECV), str(CF), env=ENV)
         self.assertTrue(wait_gone(6), leftovers())
 
 

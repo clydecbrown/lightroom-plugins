@@ -1,9 +1,9 @@
 local t = require "lrtest"
 local Relay = require "Relay"
 
-t.test("the command quotes the script path and passes the three ports", function()
-  local cmd = Relay.command("/Users/o'neil/My Plug/relay.sh", 19491, 19492, 19481)
-  t.eq(cmd, "/bin/bash '/Users/o'\\''neil/My Plug/relay.sh' 19491 19492 19481")
+t.test("the command quotes the script path, passes the three ports, and hands the token over in the environment", function()
+  local cmd = Relay.command("/Users/o'neil/My Plug/relay.sh", 19491, 19492, 19481, "ab12")
+  t.eq(cmd, "SYNCHRO_TOKEN='ab12' /bin/bash '/Users/o'\\''neil/My Plug/relay.sh' 19491 19492 19481")
 end)
 
 t.test("backoff grows from 1 s to a 5 s ceiling", function()

@@ -13,6 +13,7 @@ local LrTasks = import "LrTasks"
 local CfClient = require "CfClient"
 local Discover = require "Discover"
 local Follower = require "Follower"
+local Handshake = require "Handshake"
 local Json = require "Json"
 local Lines = require "Lines"
 local LrcNav = require "LrcNav"
@@ -113,22 +114,41 @@ end
 function M.nudge() S.nudged = true end
 
 function M.run(context, last_port)
-  local conn, opened = { send = false, receive = false }, false
+  local conn, opened, trusted = { send = false, receive = false }, false, false
   local client
   local sender, receiver
+  -- the relay proves itself with this token (see Handshake.lua); nothing is sent to the listeners before that
+  local link_token = Handshake.new_token(function(n)
+    local f = io.open("/dev/urandom", "rb")
+    if not f then return nil end
+    local bytes = f:read(n)
+    f:close()
+    return bytes
+  end)
+  if not link_token then
+    S.cf_problem = "cannot make a secure token"
+    log("no-token", {})
+    return
+  end
+  local rejected = 0
+
+  local function try_open()
+    if conn.send and conn.receive and trusted and not opened then
+      opened = true
+      log("link-up", {})
+      client:on_open()
+    end
+  end
 
   local function callbacks(name)
     return {
       onConnected = function()
         conn[name] = true
-        if conn.send and conn.receive and not opened then
-          opened = true
-          log("link-up", {})
-          client:on_open()
-        end
+        try_open()
       end,
       onClosed = function()
         conn[name] = false
+        trusted = false
         if opened then
           opened = false
           client:on_closed()
@@ -157,7 +177,18 @@ function M.run(context, last_port)
     functionContext = context, plugin = _PLUGIN, port = RECV_PORT, mode = "receive",
     onConnected = b.onConnected, onClosed = b.onClosed, onError = b.onError,
     onMessage = function(_, m)
-      for _, line in ipairs(Lines.messages(tostring(m))) do client:on_line(line) end
+      for _, line in ipairs(Lines.messages(tostring(m))) do
+        if trusted then
+          client:on_line(line)
+        elseif Handshake.accepts(link_token, line) then
+          trusted = true
+          log("link-trusted", {})
+          try_open()
+        else
+          rejected = rejected + 1
+          if rejected <= 3 then log("link-rejected", { bytes = #line }) end
+        end
+      end
     end,
   }
 
@@ -180,7 +211,7 @@ function M.run(context, last_port)
         S.cf_problem = nil
         client.token = found.token
         log("cf-found", { port = found.port, stale = found.stale, others = found.others })
-        return LrTasks.execute(Relay.command(script, SEND_PORT, RECV_PORT, found.port))
+        return LrTasks.execute(Relay.command(script, SEND_PORT, RECV_PORT, found.port, link_token))
       end,
     }
   end)

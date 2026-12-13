@@ -10,9 +10,11 @@ local M = {}
 
 local GOOD_RUN = 10 -- seconds: a relay that lived this long was working, so the next failure starts the backoff over
 
-function M.command(script, send_port, recv_port, cf_port)
+-- The token goes in the environment, not the arguments (`ps` shows those to everyone); only letters and digits stay.
+function M.command(script, send_port, recv_port, cf_port, token)
   local quoted = "'" .. tostring(script):gsub("'", "'\\''") .. "'"
-  return string.format("/bin/bash %s %d %d %d", quoted, send_port, recv_port, cf_port)
+  local safe = tostring(token):gsub("[^%w]", "")
+  return string.format("SYNCHRO_TOKEN='%s' /bin/bash %s %d %d %d", safe, quoted, send_port, recv_port, cf_port)
 end
 
 function M.backoff(failures)
