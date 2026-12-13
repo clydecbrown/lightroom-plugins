@@ -239,7 +239,7 @@ function M.run(context, last_port)
           dirs = config_dirs(), list = list_dir, read = read_file, probe = probe, prefer = last_port,
         }
         if not found then
-          S.cf_problem = "Waiting for Chromaforge (start it with a control port)"
+          S.cf_problem = "Waiting for Chromaforge (it must be running with external control on)"
           return 1
         end
         S.cf_problem = nil
