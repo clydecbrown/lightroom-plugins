@@ -22,6 +22,9 @@ local M = {}
 M.__index = M
 
 local RETRY_LOAD = 5 -- seconds between tries to find the import index
+local PERF_EVERY = 10 -- seconds between perf lines
+
+local function ms(seconds) return math.floor(seconds * 1000 + 0.5) end
 
 function M.new(o)
   local self = setmetatable({
@@ -36,7 +39,29 @@ function M:reset()
   self.ready, self.seeded, self.problem, self.mapping, self.retry_at = false, false, nil, nil, -math.huge
   self.sl = Sync.new { origin = "lrc", quiet = self.quiet, clock = self.clock, epoch = self.epoch }
   self.sc = Sync.new { origin = "cf", quiet = self.quiet, clock = self.clock, epoch = self.epoch }
-  self.stats = { to_cf = 0, to_lrc = 0, unmapped = 0, mismatches = 0, errors = 0 }
+  self.stats = {
+    to_cf = 0, to_lrc = 0, unmapped = 0, mismatches = 0, errors = 0, last_to_cf_ms = 0, last_to_lrc_ms = 0,
+  }
+  self.perf = nil
+end
+
+-- Tick cost and what woke the loop, summed over PERF_EVERY seconds and logged as one `perf` line.
+function M:note_tick(read_ms, kind)
+  local now = self.clock()
+  local p = self.perf
+  if not p then
+    p = { start = now, ticks = 0, sum = 0, max = 0, polled = 0, nudged = 0 }
+    self.perf = p
+  end
+  p.ticks, p.sum, p.max = p.ticks + 1, p.sum + read_ms, math.max(p.max, read_ms)
+  if kind == "nudge" then p.nudged = p.nudged + 1 else p.polled = p.polled + 1 end
+  if now - p.start >= PERF_EVERY then
+    self.log("perf", {
+      ticks = p.ticks, read_avg_ms = math.floor(p.sum / p.ticks + 0.5), read_max_ms = p.max,
+      polled = p.polled, nudged = p.nudged,
+    })
+    self.perf = nil
+  end
 end
 
 function M:realfn()
@@ -100,7 +125,18 @@ local function folder_paths(nodes, out)
   return out
 end
 
-function M:apply_cf(state, current)
+-- Adds the timing fields: what woke the loop, the two reads, the apply with its read-back, and `lag_ms`, an upper bound
+-- on change-to-applied (the wait before the tick, which for a poll is up to one interval, plus the tick itself).
+function M:timing(fields, dir, ctx, apply_start)
+  fields.dir, fields.wake = dir, ctx.wake.kind
+  fields.read_ms = ctx.read_ms
+  fields.apply_ms = ms(self.clock() - apply_start)
+  fields.total_ms = fields.read_ms + fields.apply_ms
+  fields.lag_ms = fields.total_ms + ms(ctx.wake.since or 0)
+end
+
+function M:apply_cf(state, current, ctx)
+  local a0 = self.clock()
   self.sc:applied(state)
   if state.source and state.source.kind == "folder" then
     self.real:prime(folder_paths(self.cf.execute("library.folders"), {}))
@@ -120,25 +156,35 @@ function M:apply_cf(state, current)
   if #diff > 0 then self.stats.mismatches = self.stats.mismatches + 1 end
   local fields = { mismatch = table.concat(diff, "+") }
   for k, v in pairs(result or {}) do fields[k] = v end
+  self:timing(fields, "lrc>cf", ctx, a0)
+  self.stats.last_to_cf_ms = fields.lag_ms
   self.log("applied-cf", fields)
 end
 
-function M:apply_lrc(state)
+function M:apply_lrc(state, ctx)
+  local a0 = self.clock()
   self.sl:applied(state)
   local actual = self.lrc.apply(state)
   if type(actual) == "table" then self.sl:applied(actual) end
   self.stats.to_lrc = self.stats.to_lrc + 1
   local diff = type(actual) == "table" and Snapshot.changes(state, actual) or {}
   if #diff > 0 then self.stats.mismatches = self.stats.mismatches + 1 end
-  self.log("applied-lrc", { mismatch = table.concat(diff, "+") })
+  local fields = { mismatch = table.concat(diff, "+") }
+  self:timing(fields, "cf>lrc", ctx, a0)
+  self.stats.last_to_lrc_ms = fields.lag_ms
+  self.log("applied-lrc", fields)
 end
 
-function M:tick()
+function M:tick(wake)
+  wake = wake or { kind = "poll", since = 0 }
   if not self.ready and not self:load() then return end
+  local t0 = self.clock()
   local cf_state = self:read_cf()
   if not cf_state then return end
   local lrc_state = self.lrc.read()
   if type(lrc_state) ~= "table" then return end
+  local ctx = { wake = wake, read_ms = ms(self.clock() - t0) }
+  self:note_tick(ctx.read_ms, wake.kind)
 
   if not self.seeded then
     -- the app that doesn't lead at connect is recorded as it is, so the leader's state is what gets applied
@@ -153,14 +199,14 @@ function M:tick()
   if to_cf and self.direction ~= "follow" then
     local state = self.sc:remote(to_cf)
     if state then
-      self:apply_cf(state, cf_state)
+      self:apply_cf(state, cf_state, ctx)
       applied_cf = true
     end
   end
   -- what was read from Chromaforge is out of date once it has been changed
   if to_lrc and not applied_cf and self.direction ~= "lead" then
     local state = self.sl:remote(to_lrc)
-    if state then self:apply_lrc(state) end
+    if state then self:apply_lrc(state, ctx) end
   end
 end
 

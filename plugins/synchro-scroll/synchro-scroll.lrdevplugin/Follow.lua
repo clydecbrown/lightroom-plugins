@@ -111,7 +111,10 @@ function M.set_direction(d)
   if S.follower then S.follower.direction = d end
 end
 
-function M.nudge() S.nudged = true end
+function M.nudge()
+  if not S.nudged then S.nudged_at = LrDate.currentTime() end
+  S.nudged = true
+end
 
 function M.run(context, last_port)
   local conn, opened, trusted = { send = false, receive = false }, false, false
@@ -249,7 +252,7 @@ function M.run(context, last_port)
   end
   S.follower = make_follower()
 
-  local last_status
+  local last_status, last_tick
   while not S.stop do
     local ok, err = LrTasks.pcall(function()
       client:tick()
@@ -260,7 +263,11 @@ function M.run(context, last_port)
       local f = S.follower
       f.direction = S.direction
       if client.state == "ready" then
-        f:tick()
+        local t = LrDate.currentTime()
+        local wake = S.nudged and { kind = "nudge", since = t - (S.nudged_at or t) }
+          or { kind = "poll", since = last_tick and (t - last_tick) or 0 }
+        last_tick = t
+        f:tick(wake)
         set_status(f.ready and ("Following Chromaforge (" .. S.direction .. ")")
           or ("Connected, but: " .. tostring(f.problem or "loading")))
       elseif client.state == "refused" then

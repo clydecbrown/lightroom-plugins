@@ -19,6 +19,7 @@ local function fake_cf()
     ui = { module = "library", view = "squareGrid" },
   }
   function cf.execute(cmd, params)
+    if cf.advance then cf.advance(cf.cost or 0) end
     cf.calls[#cf.calls + 1] = cmd
     if cf.fail[cmd] then return nil, cf.fail[cmd] end
     if cmd == "library.info" then return { path = "/lib" } end
@@ -32,6 +33,7 @@ local function fake_cf()
     return {}
   end
   function cf.call(method)
+    if cf.advance then cf.advance(cf.cost or 0) end
     cf.calls[#cf.calls + 1] = method
     if method == "ui.inspect" then return { ui = copy(cf.ui) } end
     return nil, "unknown"
@@ -49,6 +51,7 @@ local function fake_lrc()
   local l = { applied = {}, state = { module = "library", active = "U1", selected = { "U1" }, source = { kind = "all", key = "all", name = "All" } } }
   function l.read() return copy(l.state) end
   function l.apply(st)
+    if l.advance then l.advance(l.cost or 0) end
     l.applied[#l.applied + 1] = copy(st)
     for _, k in ipairs { "module", "active", "selected", "view" } do
       if st[k] ~= nil then l.state[k] = copy(st[k]) end
@@ -70,9 +73,16 @@ local function rig(opts)
     load_index = function(path) r.index_path = path; return r.index, "no index" end,
     log = function(ev, f) r.logs[#r.logs + 1] = { ev, f } end,
   }
-  function r.tick(seconds)
+  function r.advance(seconds) now = now + seconds end
+  r.cf.advance, r.lrc.advance = r.advance, r.advance
+  function r.tick(seconds, wake)
     now = now + (seconds or 1)
-    r.f:tick()
+    r.f:tick(wake)
+  end
+  function r.logged(ev)
+    local out = {}
+    for _, l in ipairs(r.logs) do if l[1] == ev then out[#out + 1] = l[2] end end
+    return out
   end
   return r
 end
@@ -194,6 +204,42 @@ t.test("both apps changing in one pass: LrC's change wins and the stale Chromafo
   t.eq(#r.lrc.applied, 0)
   for _ = 1, 3 do r.tick() end
   t.eq(r.lrc.state.active, "U2")
+end)
+
+t.test("every apply logs its direction, what woke the loop, and where the time went", function()
+  local r = rig()
+  r.tick()
+  r.cf.cost = 0.010
+  r.lrc.state.active, r.lrc.state.selected = "U2", { "U2" }
+  r.tick(1, { kind = "nudge", since = 0.02 })
+  local a = r.logged("applied-cf")[1]
+  t.eq(a.dir, "lrc>cf")
+  t.eq(a.wake, "nudge")
+  t.ok(a.read_ms >= 20, "two reads at 10 ms each, got " .. tostring(a.read_ms))
+  t.ok(a.apply_ms >= 30, "select plus the read back, got " .. tostring(a.apply_ms))
+  t.eq(a.total_ms, a.read_ms + a.apply_ms)
+  t.eq(a.lag_ms, a.total_ms + 20)
+  r.cf.cost = 0
+  r.lrc.cost = 0.050
+  r.cf.st.selection = { ids = { "p3" }, active = "p3" }
+  r.tick(1, { kind = "poll", since = 0.1 })
+  local b = r.logged("applied-lrc")[1]
+  t.eq(b.dir, "cf>lrc")
+  t.eq(b.wake, "poll")
+  t.ok(b.apply_ms >= 50)
+  t.eq(r.f.stats.last_to_lrc_ms, b.lag_ms)
+end)
+
+t.test("a perf line every 10 s: ticks, read cost, and what woke the loop", function()
+  local r = rig()
+  r.cf.cost = 0.004
+  for i = 1, 12 do r.tick(1, { kind = i % 4 == 0 and "nudge" or "poll", since = 0.1 }) end
+  local perf = r.logged("perf")
+  t.ok(#perf >= 1)
+  t.ok(perf[1].ticks >= 9)
+  t.ok(perf[1].read_avg_ms >= 8)
+  t.ok(perf[1].read_max_ms >= perf[1].read_avg_ms)
+  t.eq(perf[1].nudged + perf[1].polled, perf[1].ticks)
 end)
 
 t.test("unreadable Chromaforge state is skipped for that tick", function()
