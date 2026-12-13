@@ -153,7 +153,13 @@ function M.run(context, last_port)
         conn[name] = false
         trusted = false
         -- a closed listener does not accept again by itself; without this the next relay finds nobody home
-        if s and not S.stop then s:reconnect() end
+        -- (the send socket never reads, so it can't see a close itself: reconnect both)
+        if s and not S.stop then
+          s:reconnect()
+          for _, other in ipairs { sender, receiver } do
+            if other ~= s then other:reconnect() end
+          end
+        end
         if opened then
           opened = false
           client:on_closed()
