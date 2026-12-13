@@ -22,7 +22,7 @@ local function fake_cf()
     if cf.advance then cf.advance(cf.cost or 0) end
     cf.calls[#cf.calls + 1] = cmd
     if cf.fail[cmd] then return nil, cf.fail[cmd] end
-    if cmd == "library.info" then return { path = "/lib" } end
+    if cmd == "library.info" then return { path = cf.path or "/lib" } end
     if cmd == "library.state" then return copy(cf.st) end
     if cmd == "library.folders" then return {} end
     if cmd == "library.select" then cf.st.selection = { ids = copy(params.ids), active = params.active } end
@@ -306,6 +306,31 @@ t.test("a perf line every 10 s: ticks, read cost, and what woke the loop", funct
   t.ok(perf[1].read_avg_ms >= 8)
   t.ok(perf[1].read_max_ms >= perf[1].read_avg_ms)
   t.eq(perf[1].nudged + perf[1].polled, perf[1].ticks)
+end)
+
+t.test("a library switched inside a running Chromaforge is noticed within 5 s and its index is loaded", function()
+  local r = rig()
+  r.tick()
+  t.eq(#r.logged("mapping-loaded"), 1)
+  r.tick(2)
+  t.eq(r.cf.count("library.info"), 1)
+  r.cf.path = "/lib2"
+  r.tick(4) -- 6 s after the load
+  t.eq(#r.logged("library-changed"), 1)
+  r.tick()
+  t.eq(r.index_path, "/lib2/Interop/lightroom-index.json")
+  t.eq(#r.logged("mapping-loaded"), 2)
+  r.tick(6) -- same library again: only the periodic check, no reload
+  t.eq(#r.logged("mapping-loaded"), 2)
+end)
+
+t.test("a failed library.info check changes nothing", function()
+  local r = rig()
+  r.tick()
+  r.cf.fail["library.info"] = "busy"
+  r.tick(6)
+  t.eq(r.f.ready, true)
+  t.eq(#r.logged("library-changed"), 0)
 end)
 
 t.test("unreadable Chromaforge state is skipped for that tick", function()

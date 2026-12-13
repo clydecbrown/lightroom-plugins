@@ -22,6 +22,7 @@ local M = {}
 M.__index = M
 
 local RETRY_LOAD = 5 -- seconds between tries to find the import index
+local RECHECK_LIBRARY = 5 -- seconds between checks that Chromaforge still has the same library open
 local PERF_EVERY = 10 -- seconds between perf lines
 local SETTLE = 0.25 -- seconds after an LrC apply before its real state is read back (inside the 0.5 s quiet window)
 
@@ -38,6 +39,7 @@ end
 
 function M:reset()
   self.ready, self.seeded, self.problem, self.mapping, self.retry_at = false, false, nil, nil, -math.huge
+  self.library, self.recheck_at = nil, math.huge
   self.sl = Sync.new { origin = "lrc", quiet = self.quiet, clock = self.clock, epoch = self.epoch }
   self.sc = Sync.new { origin = "cf", quiet = self.quiet, clock = self.clock, epoch = self.epoch }
   self.stats = {
@@ -98,7 +100,20 @@ function M:load()
   self.real:prime(catalog_paths(index))
   self.mapping = Mapping.new(index, self:realfn())
   self.ready, self.problem = true, nil
+  self.library, self.recheck_at = info.path, self.clock() + RECHECK_LIBRARY
   self.log("mapping-loaded", { library = info.path })
+  return true
+end
+
+-- Chromaforge can open another library while connected; its import index (and so the mapping) is per library.
+-- Returns true when the library changed and the follower was reset (the next tick loads the new index).
+function M:library_changed()
+  if self.clock() < self.recheck_at then return false end
+  self.recheck_at = self.clock() + RECHECK_LIBRARY
+  local info = self.cf.execute("library.info")
+  if type(info) ~= "table" or type(info.path) ~= "string" or info.path == self.library then return false end
+  self.log("library-changed", { library = info.path })
+  self:reset()
   return true
 end
 
@@ -213,6 +228,7 @@ end
 function M:tick(wake)
   wake = wake or { kind = "poll", since = 0 }
   if not self.ready and not self:load() then return end
+  if self:library_changed() then return end
   local t0 = self.clock()
   local cf_state = self:read_cf()
   if not cf_state then return end
