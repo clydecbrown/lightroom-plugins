@@ -4,7 +4,10 @@ return {
   LrToolkitIdentifier = "io.github.clydecbrown.lightroom.synchro-scroll",
   LrPluginName = LOC "$$$/SynchroScroll/PluginName=ccb: Synchro Scroll",
   LrPluginInfoUrl = "https://github.com/clydecbrown/lightroom-plugins/tree/main/plugins/synchro-scroll",
-  LrExportMenuItems = { { title = LOC "$$$/SynchroScroll/Menu=Synchro Scroll probe...", file = "ShowProbe.lua" } },
+  LrExportMenuItems = {
+    { title = LOC "$$$/SynchroScroll/Menu=Synchro Scroll probe...", file = "ShowProbe.lua" },
+    { title = LOC "$$$/SynchroScroll/MenuSpike=Synchro Scroll T-002 spikes...", file = "Spike.lua" },
+  },
   LrLibraryMenuItems = {
     { title = LOC "$$$/SynchroScroll/Menu=Synchro Scroll probe...", file = "ShowProbe.lua" },
     { title = LOC "$$$/SynchroScroll/MenuSpike=Synchro Scroll T-002 spikes...", file = "Spike.lua" },
