@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""fake_lrc.py: stands in for the plug-in's two LrSocket listeners, to test bridge.py without Lightroom.
+"""fake_lrc.py: stands in for the plug-in's two LrSocket listeners, to test relay.sh without Lightroom.
 
-Listens on the plug-in's `send` port (the bridge reads from it) and `receive` port (the bridge writes to it).
-Reads commands on stdin, one per line: a JSON snapshot is sent to the bridge; `quit` exits. Lines the bridge writes
+Listens on the plug-in's `send` port (the relay reads from it) and `receive` port (the relay writes to it).
+Reads commands on stdin, one per line: a JSON snapshot is sent to the relay; `quit` exits. Lines the relay writes
 are printed as `< ...`. Standard library only; run with `python3 -I`.
 """
 import socket
@@ -22,7 +22,7 @@ def main():
         s.listen(1)
         while True:
             tx["c"], _ = s.accept()
-            print("# bridge connected to send port", flush=True)
+            print("# relay connected to send port", flush=True)
 
     def accept_recv():
         s = socket.socket()
@@ -31,7 +31,7 @@ def main():
         s.listen(1)
         while True:
             c, _ = s.accept()
-            print("# bridge connected to receive port", flush=True)
+            print("# relay connected to receive port", flush=True)
             buf = b""
             while True:
                 d = c.recv(65536)
@@ -54,7 +54,7 @@ def main():
             tx["c"].sendall((line + "\n").encode())
             print(f"> {time.time():.4f} {line}", flush=True)
         elif line:
-            print("# no bridge connected yet", flush=True)
+            print("# no relay connected yet", flush=True)
     time.sleep(0.3)
 
 

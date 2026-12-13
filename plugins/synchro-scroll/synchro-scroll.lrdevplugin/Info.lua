@@ -10,14 +10,10 @@ return {
   LrExportMenuItems = {
     { title = LOC "$$$/SynchroScroll/MenuToggle=Follow Chromaforge: switch on or off", file = "ToggleFollow.lua" },
     { title = LOC "$$$/SynchroScroll/MenuFollow=Follow Chromaforge window...", file = "ShowFollow.lua" },
-    { title = LOC "$$$/SynchroScroll/Menu=Synchro Scroll probe...", file = "ShowProbe.lua" },
-    { title = LOC "$$$/SynchroScroll/MenuSpike=Synchro Scroll T-002 spikes...", file = "Spike.lua" },
   },
   LrLibraryMenuItems = {
     { title = LOC "$$$/SynchroScroll/MenuToggle=Follow Chromaforge: switch on or off", file = "ToggleFollow.lua" },
     { title = LOC "$$$/SynchroScroll/MenuFollow=Follow Chromaforge window...", file = "ShowFollow.lua" },
-    { title = LOC "$$$/SynchroScroll/Menu=Synchro Scroll probe...", file = "ShowProbe.lua" },
-    { title = LOC "$$$/SynchroScroll/MenuSpike=Synchro Scroll T-002 spikes...", file = "Spike.lua" },
   },
   VERSION = { major = 0, minor = 1, revision = 0, build = 0 },
 }
