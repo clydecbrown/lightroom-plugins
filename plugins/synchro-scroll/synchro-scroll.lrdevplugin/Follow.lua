@@ -149,16 +149,18 @@ function M.run(context, last_port)
         conn[name] = true
         try_open()
       end,
-      onClosed = function(s)
+      onClosed = function()
         conn[name] = false
         trusted = false
         -- a closed listener does not accept again by itself; without this the next relay finds nobody home
         -- (the send socket never reads, so it can't see a close itself: reconnect both)
-        if s and not S.stop then
-          s:reconnect()
-          for _, other in ipairs { sender, receiver } do
-            if other ~= s then other:reconnect() end
-          end
+        if not S.stop then
+          LrTasks.startAsyncTask(function()
+            for _, sock in ipairs { sender, receiver } do
+              local ok, err = LrTasks.pcall(function() sock:reconnect() end)
+              log("socket-reconnect", { which = sock == sender and "send" or "receive", ok = ok, err = tostring(err) })
+            end
+          end)
         end
         if opened then
           opened = false
