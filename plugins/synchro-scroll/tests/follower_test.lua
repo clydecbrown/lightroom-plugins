@@ -52,12 +52,15 @@ local function fake_lrc()
   function l.read() return copy(l.state) end
   function l.apply(st)
     if l.advance then l.advance(l.cost or 0) end
+    l.cmd_ms = l.cmd_ms or nil
     l.applied[#l.applied + 1] = copy(st)
     for _, k in ipairs { "module", "active", "selected", "view" } do
       if st[k] ~= nil then l.state[k] = copy(st[k]) end
     end
     if st.source and st.source.kind ~= "collection" then l.state.source = copy(st.source) end
-    return copy(l.state)
+    local actual = copy(l.state)
+    actual.cmd_ms = l.cmd_ms
+    return actual
   end
   return l
 end
@@ -228,6 +231,31 @@ t.test("every apply logs its direction, what woke the loop, and where the time w
   t.eq(b.wake, "poll")
   t.ok(b.apply_ms >= 50)
   t.eq(r.f.stats.last_to_lrc_ms, b.lag_ms)
+end)
+
+t.test("cmd_ms is when the commands returned, before the read-back; a mismatch says what was wanted and what happened", function()
+  local r = rig()
+  r.tick()
+  r.cf.cost = 0.010
+  r.lrc.state.active, r.lrc.state.selected = "U2", { "U2" }
+  r.lrc.state.source = { kind = "collection", key = "/cat/x.lrcat:99", name = "Mystery" }
+  r.tick()
+  local a = r.logged("applied-cf")[1]
+  t.ok(a.cmd_ms < a.apply_ms, "the read-back (3 calls... 20 ms) comes after the commands")
+  t.ok(a.cmd_ms >= 10)
+  t.ok(a.mismatch:find("source", 1, true))
+  t.ok(a.want:find("collection:/cat/x.lrcat:99", 1, true), a.want)
+  t.ok(a.got:find("src=all", 1, true), a.got)
+  r.cf.cost = 0
+  r.lrc.cmd_ms = 123
+  r.cf.st.selection = { ids = { "p3" }, active = "p3" }
+  r.tick(2)
+  t.eq(r.logged("applied-lrc")[1].cmd_ms, 123)
+  -- no mismatch, no want/got noise
+  r.tick(2)
+  r.cf.st.selection = { ids = { "p1" }, active = "p1" }
+  r.tick(2)
+  t.eq(r.logged("applied-lrc")[2].want, nil)
 end)
 
 t.test("a perf line every 10 s: ticks, read cost, and what woke the loop", function()

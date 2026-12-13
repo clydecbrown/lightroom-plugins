@@ -3,6 +3,7 @@
 -- Call from inside an async task.
 local LrApplication = import "LrApplication"
 local LrApplicationView = import "LrApplicationView"
+local LrDate = import "LrDate"
 local LrTasks = import "LrTasks"
 local Snapshot = require "Snapshot"
 local Source = require "SourceKey"
@@ -83,6 +84,7 @@ end
 
 -- Applies a snapshot: module, then source, then selection, then view. Returns the state LrC really ended up in.
 function M.apply(state)
+  local started = LrDate.currentTime()
   local catalog = LrApplication.activeCatalog()
   if state.module and state.module ~= LrApplicationView.getCurrentModuleName() then
     LrApplicationView.switchToModule(state.module)
@@ -109,8 +111,10 @@ function M.apply(state)
     catalog:setSelectedPhotos(active, others)
   end
   if state.view and library then LrApplicationView.showView(state.view) end
+  local cmd_ms = math.floor((LrDate.currentTime() - started) * 1000 + 0.5)
   LrTasks.sleep(0.2)
   local actual = M.read()
+  actual.cmd_ms = cmd_ms
   actual.diff = table.concat(Snapshot.changes(state, actual), "+")
   return actual
 end

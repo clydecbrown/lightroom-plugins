@@ -19,6 +19,7 @@ local Lines = require "Lines"
 local LrcNav = require "LrcNav"
 local RealPath = require "RealPath"
 local Relay = require "Relay"
+local Wake = require "Wake"
 
 local M = {}
 
@@ -31,7 +32,7 @@ local READS = { ["library.state"] = true, ["library.info"] = true, ["library.fol
 local logger = LrLogger("SynchroScroll")
 logger:enable("logfile")
 
-local S = { running = false, status = "off", lines = {}, nudged = false, direction = "both", stats = {} }
+local S = { running = false, status = "off", lines = {}, direction = "both", stats = {} }
 M.state = S
 
 local function now() return LrDate.currentTime() + 978307200 end
@@ -111,10 +112,9 @@ function M.set_direction(d)
   if S.follower then S.follower.direction = d end
 end
 
-function M.nudge()
-  if not S.nudged then S.nudged_at = LrDate.currentTime() end
-  S.nudged = true
-end
+local wake = Wake.new(LrDate.currentTime)
+
+function M.nudge() wake:nudge() end
 
 function M.run(context, last_port)
   local conn, opened, trusted = { send = false, receive = false }, false, false
@@ -252,8 +252,9 @@ function M.run(context, last_port)
   end
   S.follower = make_follower()
 
-  local last_status, last_tick
+  local last_status
   while not S.stop do
+    local why = wake:wait(LrTasks.sleep, TICK, function() return S.stop end)
     local ok, err = LrTasks.pcall(function()
       client:tick()
       if S.reset then
@@ -263,11 +264,7 @@ function M.run(context, last_port)
       local f = S.follower
       f.direction = S.direction
       if client.state == "ready" then
-        local t = LrDate.currentTime()
-        local wake = S.nudged and { kind = "nudge", since = t - (S.nudged_at or t) }
-          or { kind = "poll", since = last_tick and (t - last_tick) or 0 }
-        last_tick = t
-        f:tick(wake)
+        f:tick(why)
         set_status(f.ready and ("Following Chromaforge (" .. S.direction .. ")")
           or ("Connected, but: " .. tostring(f.problem or "loading")))
       elseif client.state == "refused" then
@@ -281,12 +278,6 @@ function M.run(context, last_port)
       last_status = err
       log("tick-error", { err = tostring(err) })
     end
-    local waited = 0
-    while waited < TICK and not S.nudged and not S.stop do
-      LrTasks.sleep(0.01)
-      waited = waited + 0.01
-    end
-    S.nudged = false
   end
   pcall(function() sender:close() end)
   pcall(function() receiver:close() end)

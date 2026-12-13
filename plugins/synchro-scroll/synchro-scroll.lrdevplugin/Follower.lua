@@ -127,12 +127,29 @@ end
 
 -- Adds the timing fields: what woke the loop, the two reads, the apply with its read-back, and `lag_ms`, an upper bound
 -- on change-to-applied (the wait before the tick, which for a poll is up to one interval, plus the tick itself).
+local function describe(state)
+  local src = state.source
+  local where = "-"
+  if type(src) == "table" then
+    where = src.kind == "all" and "all" or (tostring(src.kind) .. ":" .. tostring(src.key))
+  end
+  local text = string.format("module=%s active=%s n=%d src=%s", tostring(state.module), tostring(state.active),
+    #(state.selected or {}), where)
+  return text:gsub(" ", "_"):sub(1, 140)
+end
+
 function M:timing(fields, dir, ctx, apply_start)
   fields.dir, fields.wake = dir, ctx.wake.kind
   fields.read_ms = ctx.read_ms
   fields.apply_ms = ms(self.clock() - apply_start)
   fields.total_ms = fields.read_ms + fields.apply_ms
   fields.lag_ms = fields.total_ms + ms(ctx.wake.since or 0)
+end
+
+-- When a part of the state didn't take, say what was wanted and what it is now (kept local, never reported back).
+local function note_mismatch(fields, wanted, actual, diff)
+  if #diff == 0 or not actual then return end
+  fields.want, fields.got = describe(wanted), describe(actual)
 end
 
 function M:apply_cf(state, current, ctx)
@@ -149,6 +166,7 @@ function M:apply_cf(state, current, ctx)
   }
   local result
   CfApply.run(client, self.mapping, state, { realpath = self:realfn(), current = current }, function(r) result = r end)
+  local cmd_ms = ms(self.clock() - a0)
   local actual = self:read_cf()
   self.sc:applied(actual or state)
   self.stats.to_cf = self.stats.to_cf + 1
@@ -156,6 +174,8 @@ function M:apply_cf(state, current, ctx)
   if #diff > 0 then self.stats.mismatches = self.stats.mismatches + 1 end
   local fields = { mismatch = table.concat(diff, "+") }
   for k, v in pairs(result or {}) do fields[k] = v end
+  fields.cmd_ms = cmd_ms
+  note_mismatch(fields, state, actual, diff)
   self:timing(fields, "lrc>cf", ctx, a0)
   self.stats.last_to_cf_ms = fields.lag_ms
   self.log("applied-cf", fields)
@@ -170,6 +190,8 @@ function M:apply_lrc(state, ctx)
   local diff = type(actual) == "table" and Snapshot.changes(state, actual) or {}
   if #diff > 0 then self.stats.mismatches = self.stats.mismatches + 1 end
   local fields = { mismatch = table.concat(diff, "+") }
+  if type(actual) == "table" and type(actual.cmd_ms) == "number" then fields.cmd_ms = actual.cmd_ms end
+  note_mismatch(fields, state, type(actual) == "table" and actual or nil, diff)
   self:timing(fields, "cf>lrc", ctx, a0)
   self.stats.last_to_lrc_ms = fields.lag_ms
   self.log("applied-lrc", fields)
