@@ -17,7 +17,8 @@ LOG = [
     line(100, "applied-cf", dir="lrc>cf", wake="nudge", lag_ms=50, apply_ms=40, total_ms=45, read_ms=5, mismatch=""),
     line(101, "applied-cf", dir="lrc>cf", wake="nudge", lag_ms=70, apply_ms=60, total_ms=65, read_ms=5, mismatch=""),
     line(102, "applied-cf", dir="lrc>cf", wake="poll", lag_ms=200, apply_ms=50, total_ms=55, read_ms=5, mismatch="source"),
-    line(103, "applied-lrc", dir="cf>lrc", wake="poll", lag_ms=180, apply_ms=300, total_ms=310, read_ms=10, mismatch=""),
+    line(103, "applied-lrc", dir="cf>lrc", wake="poll", lag_ms=180, apply_ms=300, total_ms=310, read_ms=10, mismatch="",
+         cmd_ms=40),
     line(110, "perf", ticks=100, read_avg_ms=8, read_max_ms=30, polled=90, nudged=10),
     "2026-12-13 09:00:00.0000000-08:00, INFO\t111.0000 follow status text=Following\n",
     "garbage line\n",
@@ -31,6 +32,7 @@ class LatencyTest(unittest.TestCase):
         self.assertIn("lrc>cf   poll   n=  1", out)
         self.assertIn("mismatches 1", out)
         self.assertIn("cf>lrc   poll   n=  1", out)
+        self.assertIn("cmd_ms median 40 max 40", out)
         self.assertIn("ticks 100: read avg 8 ms, worst 30 ms; woken by poll 90, by observer 10", out)
 
     def test_last_minutes_window(self):

@@ -3,7 +3,8 @@
 
 For each direction (lrc>cf: an LrC change reaching Chromaforge; cf>lrc: the other way) and each wake-up kind (poll: the
 10 Hz loop noticed; nudge: an LrC observer woke it) it prints how many applies there were and the median, p90 and max of
-`lag_ms` (upper bound, change to applied) and `apply_ms`, then the `perf` lines' tick cost. Standard library only; run with
+`lag_ms` (upper bound, change to applied), `cmd_ms` (until the commands returned; what T-001 measured) and `apply_ms` (with
+the read-back), then the `perf` lines' tick cost. Standard library only; run with
 `python3 -I`.
 """
 import os
@@ -43,10 +44,12 @@ def summarise(rows, last_minutes=None):
     for (direction, wake), items in sorted(groups.items()):
         lag = [int(i["lag_ms"]) for i in items]
         app = [int(i["apply_ms"]) for i in items]
+        cmd = [int(i["cmd_ms"]) for i in items if "cmd_ms" in i]
+        cmd_text = f"cmd_ms median {int(statistics.median(cmd))} max {max(cmd)}  | " if cmd else ""
         bad = sum(1 for i in items if i.get("mismatch"))
         out.append(
             f"{direction:8} {wake:6} n={len(items):3}  lag_ms median {int(statistics.median(lag))} p90 {pct(lag, 90)} "
-            f"max {max(lag)}  | apply_ms median {int(statistics.median(app))} max {max(app)}  | mismatches {bad}"
+            f"max {max(lag)}  | {cmd_text}apply_ms median {int(statistics.median(app))} max {max(app)}  | mismatches {bad}"
         )
     perf = [f for _, kind, f in rows if kind == "perf"]
     if perf:
