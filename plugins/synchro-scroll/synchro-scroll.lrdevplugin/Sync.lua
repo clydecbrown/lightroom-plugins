@@ -4,6 +4,7 @@
 --   s:local_state(state)  -> a snapshot to send ({origin, epoch, seq, ...state}), or nil (nothing new), or nil, "quiet"
 --                            (changed, but within the quiet window after applying: ask again later)
 --   s:remote(snapshot)    -> the sanitized state to apply, or nil (own origin, stale, or already our state)
+--   s:record(state)       -- after settling: the state the app really ended up in (quiet window unchanged)
 --   s:applied(state)      -- call right after applying a remote state: it becomes "the last synced state" and
 --                            local changes are held for `quiet` seconds while the app settles
 --
@@ -68,6 +69,12 @@ function M:remote(snap)
   if state == nil or state.module == nil then return nil end
   if self.last ~= nil and Snapshot.equal(state, self.last) then return nil end
   return state
+end
+
+-- The state the app really showed after it settled: it becomes the last synced state, but the quiet window that began
+-- at `applied` is left as it was.
+function M:record(state)
+  self.last = copy(state)
 end
 
 function M:applied(state)

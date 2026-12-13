@@ -5,7 +5,6 @@ local LrApplication = import "LrApplication"
 local LrApplicationView = import "LrApplicationView"
 local LrDate = import "LrDate"
 local LrTasks = import "LrTasks"
-local Snapshot = require "Snapshot"
 local Source = require "SourceKey"
 
 local M = {}
@@ -82,7 +81,8 @@ local function apply_source(catalog, src)
   return "unsupported kind " .. tostring(src.kind)
 end
 
--- Applies a snapshot: module, then source, then selection, then view. Returns the state LrC really ended up in.
+-- Applies a snapshot: module, then source, then selection, then view. Returns as soon as the commands have run, as
+-- { cmd_ms = ... }; the Follower reads the state LrC settles into a moment later.
 function M.apply(state)
   local started = LrDate.currentTime()
   local catalog = LrApplication.activeCatalog()
@@ -111,12 +111,7 @@ function M.apply(state)
     catalog:setSelectedPhotos(active, others)
   end
   if state.view and library then LrApplicationView.showView(state.view) end
-  local cmd_ms = math.floor((LrDate.currentTime() - started) * 1000 + 0.5)
-  LrTasks.sleep(0.2)
-  local actual = M.read()
-  actual.cmd_ms = cmd_ms
-  actual.diff = table.concat(Snapshot.changes(state, actual), "+")
-  return actual
+  return { cmd_ms = math.floor((LrDate.currentTime() - started) * 1000 + 0.5) }
 end
 
 return M

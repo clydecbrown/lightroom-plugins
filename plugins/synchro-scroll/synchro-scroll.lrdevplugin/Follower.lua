@@ -23,6 +23,7 @@ M.__index = M
 
 local RETRY_LOAD = 5 -- seconds between tries to find the import index
 local PERF_EVERY = 10 -- seconds between perf lines
+local SETTLE = 0.25 -- seconds after an LrC apply before its real state is read back (inside the 0.5 s quiet window)
 
 local function ms(seconds) return math.floor(seconds * 1000 + 0.5) end
 
@@ -42,7 +43,7 @@ function M:reset()
   self.stats = {
     to_cf = 0, to_lrc = 0, unmapped = 0, mismatches = 0, errors = 0, last_to_cf_ms = 0, last_to_lrc_ms = 0,
   }
-  self.perf = nil
+  self.perf, self.settle = nil, nil
 end
 
 -- Tick cost and what woke the loop, summed over PERF_EVERY seconds and logged as one `perf` line.
@@ -184,17 +185,29 @@ end
 function M:apply_lrc(state, ctx)
   local a0 = self.clock()
   self.sl:applied(state)
-  local actual = self.lrc.apply(state)
-  if type(actual) == "table" then self.sl:applied(actual) end
+  local res = self.lrc.apply(state)
+  -- no waiting here: the real state is read on the first tick after SETTLE (see settle_check)
+  self.settle = { state = state, due = self.clock() + SETTLE }
   self.stats.to_lrc = self.stats.to_lrc + 1
-  local diff = type(actual) == "table" and Snapshot.changes(state, actual) or {}
-  if #diff > 0 then self.stats.mismatches = self.stats.mismatches + 1 end
-  local fields = { mismatch = table.concat(diff, "+") }
-  if type(actual) == "table" and type(actual.cmd_ms) == "number" then fields.cmd_ms = actual.cmd_ms end
-  note_mismatch(fields, state, type(actual) == "table" and actual or nil, diff)
+  local fields = {}
+  if type(res) == "table" and type(res.cmd_ms) == "number" then fields.cmd_ms = res.cmd_ms end
   self:timing(fields, "cf>lrc", ctx, a0)
   self.stats.last_to_lrc_ms = fields.lag_ms
   self.log("applied-lrc", fields)
+end
+
+-- Once LrC has had time to settle after an apply, record what it really shows. A part that didn't take (a source LrC
+-- can't open) is then LrC's own state, kept local, not reported back to Chromaforge as a change.
+function M:settle_check(lrc_state)
+  local s = self.settle
+  if not s or self.clock() < s.due then return end
+  self.settle = nil
+  self.sl:record(lrc_state)
+  local diff = Snapshot.changes(s.state, lrc_state)
+  local fields = { mismatch = table.concat(diff, "+") }
+  note_mismatch(fields, s.state, lrc_state, diff)
+  if #diff > 0 then self.stats.mismatches = self.stats.mismatches + 1 end
+  self.log("settled-lrc", fields)
 end
 
 function M:tick(wake)
@@ -205,6 +218,7 @@ function M:tick(wake)
   if not cf_state then return end
   local lrc_state = self.lrc.read()
   if type(lrc_state) ~= "table" then return end
+  self:settle_check(lrc_state)
   local ctx = { wake = wake, read_ms = ms(self.clock() - t0) }
   self:note_tick(ctx.read_ms, wake.kind)
 

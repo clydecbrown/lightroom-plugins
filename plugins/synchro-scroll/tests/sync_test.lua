@@ -90,4 +90,19 @@ t.test("a part that didn't apply is kept, not reported back as a user change", f
   t.ok(s:local_state({ module = "library", active = "u3", selected = { "u3" }, source = actual.source }) ~= nil)
 end)
 
+t.test("record notes the real state without extending the quiet window", function()
+  local s, clock = new("lrc")
+  clock(0)
+  s:applied(A)
+  clock(0.3)
+  s:record(B) -- what the app really showed after settling
+  clock(0.4)
+  t.eq(s:local_state(B), nil) -- it is the last synced state: nothing to send
+  local out, why = s:local_state(A)
+  t.eq(out, nil)
+  t.eq(why, "quiet") -- still inside the 0.5 s window that started at the apply
+  clock(0.6)
+  t.ok(s:local_state(A) ~= nil, "after the window the difference is a real change")
+end)
+
 t.done()

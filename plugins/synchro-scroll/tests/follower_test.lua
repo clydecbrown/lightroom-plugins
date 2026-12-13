@@ -58,9 +58,7 @@ local function fake_lrc()
       if st[k] ~= nil then l.state[k] = copy(st[k]) end
     end
     if st.source and st.source.kind ~= "collection" then l.state.source = copy(st.source) end
-    local actual = copy(l.state)
-    actual.cmd_ms = l.cmd_ms
-    return actual
+    return { cmd_ms = l.cmd_ms }
   end
   return l
 end
@@ -230,6 +228,7 @@ t.test("every apply logs its direction, what woke the loop, and where the time w
   t.eq(b.dir, "cf>lrc")
   t.eq(b.wake, "poll")
   t.ok(b.apply_ms >= 50)
+  t.eq(b.mismatch, nil) -- judged later, once LrC has settled
   t.eq(r.f.stats.last_to_lrc_ms, b.lag_ms)
 end)
 
@@ -256,6 +255,45 @@ t.test("cmd_ms is when the commands returned, before the read-back; a mismatch s
   r.cf.st.selection = { ids = { "p1" }, active = "p1" }
   r.tick(2)
   t.eq(r.logged("applied-lrc")[2].want, nil)
+end)
+
+t.test("an LrC apply returns at once; the actual state is recorded 0.25 s later, and a part that didn't take stays local", function()
+  local r = rig()
+  r.tick()
+  -- Chromaforge moves to a photo and an album LrC can't open (the fake LrC ignores collection sources)
+  r.cf.st.selection = { ids = { "p3" }, active = "p3" }
+  r.cf.st.source = { kind = "album", id = "alb7" }
+  r.tick(1)
+  t.eq(#r.logged("applied-lrc"), 1)
+  t.eq(#r.logged("settled-lrc"), 0)
+  r.tick(0.1)
+  t.eq(#r.logged("settled-lrc"), 0) -- not due yet
+  r.tick(0.2)
+  local st = r.logged("settled-lrc")
+  t.eq(#st, 1)
+  t.ok(st[1].mismatch:find("source", 1, true), st[1].mismatch)
+  t.ok(st[1].want:find("collection:", 1, true))
+  t.eq(r.f.stats.mismatches, 1)
+  -- and nothing flows back to Chromaforge afterwards
+  local selects = r.cf.count("library.select")
+  for _ = 1, 6 do r.tick(0.2) end
+  t.eq(r.cf.count("library.select"), selects)
+  t.eq(r.cf.st.source.kind, "album")
+end)
+
+t.test("a user change inside the settle window is not echoed, and one after it is sent", function()
+  local r = rig()
+  r.tick()
+  r.cf.st.selection = { ids = { "p3" }, active = "p3" }
+  r.tick(1)
+  t.eq(r.lrc.state.active, "U3")
+  r.tick(0.3)
+  t.eq(#r.logged("settled-lrc"), 1)
+  r.lrc.state.active, r.lrc.state.selected = "U2", { "U2" }
+  r.tick(0.1) -- 0.4 s after the apply, inside the 0.5 s quiet window: held
+  t.eq(r.cf.st.selection.active, "p3")
+  r.tick(0.2) -- 0.6 s: the window is over, the held change goes out
+  t.eq(r.cf.st.selection.active, "p2")
 end)
 
 t.test("a perf line every 10 s: ticks, read cost, and what woke the loop", function()
