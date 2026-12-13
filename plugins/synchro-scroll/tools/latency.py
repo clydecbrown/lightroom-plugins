@@ -45,7 +45,10 @@ def summarise(rows, last_minutes=None):
         lag = [int(i["lag_ms"]) for i in items]
         app = [int(i["apply_ms"]) for i in items]
         cmd = [int(i["cmd_ms"]) for i in items if "cmd_ms" in i]
-        cmd_text = f"cmd_ms median {int(statistics.median(cmd))} max {max(cmd)}  | " if cmd else ""
+        # what the user can see: the change is on screen once the commands returned, not after the read-back
+        seen = [int(i["lag_ms"]) - (int(i["apply_ms"]) - int(i["cmd_ms"])) for i in items if "cmd_ms" in i]
+        cmd_text = (f"visible_ms median {int(statistics.median(seen))} p90 {pct(seen, 90)} | "
+                    f"cmd_ms median {int(statistics.median(cmd))} max {max(cmd)}  | ") if cmd else ""
         bad = sum(1 for i in items if i.get("mismatch"))
         out.append(
             f"{direction:8} {wake:6} n={len(items):3}  lag_ms median {int(statistics.median(lag))} p90 {pct(lag, 90)} "
