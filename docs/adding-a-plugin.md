@@ -1,6 +1,6 @@
-# Plug-ins
+# Adding a plug-in
 
-One folder per plug-in, each released on its own (see the top-level README → Releases). The folder name is the
+One folder per plug-in under `plugins/`, each released on its own (see [releasing.md](releasing.md)). The folder name is the
 plug-in's short name: its tag prefix (`<name>-v<version>`), its issue label and the name of its release file
 (`<name>-<version>.zip`). Lowercase letters, digits and `-`, not starting or ending with `-`.
 

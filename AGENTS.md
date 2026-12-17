@@ -1,8 +1,8 @@
 # Instructions for agents
 
 This repository holds plug-ins for Adobe Lightroom Classic (LrC), written in Lua against the Lightroom Classic SDK.
-A plug-in runs inside the app people trust with their photos and catalogs. `README.md` explains the layout, versions
-and releases, and `plugins/README.md` explains how to add a plug-in.
+A plug-in runs inside the app people trust with their photos and catalogs. `docs/` explains the layout, builds, versions
+and releases (`docs/development.md`, `docs/releasing.md`) and how to add a plug-in (`docs/adding-a-plugin.md`).
 
 ## Start here
 
