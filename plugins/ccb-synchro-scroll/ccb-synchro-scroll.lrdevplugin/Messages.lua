@@ -5,6 +5,7 @@
 --   local m = Messages.new(100)       keeps the newest 100 messages
 --   m:event(name, fields, stamp)      feed one event; `stamp` is the time text put in front
 --   m:lines()                         newest first
+--   m:rows()                          oldest first, with each message's kind
 --   m:clear()
 --   Messages.brief(snapshot)          "Develop, 3 photos, Trip"
 local M = {}
@@ -41,7 +42,14 @@ end
 
 function M:lines()
   local out = {}
-  for i = #self.items, 1, -1 do out[#out + 1] = self.items[i] end
+  for i = #self.items, 1, -1 do out[#out + 1] = self.items[i].stamp .. " " .. self.items[i].text end
+  return out
+end
+
+-- Oldest first, as { text, kind } (kind: send, receive, info, warn or problem), for a window that shows them in order.
+function M:rows()
+  local out = {}
+  for i, it in ipairs(self.items) do out[i] = { text = it.stamp .. " " .. it.text, kind = it.kind } end
   return out
 end
 
@@ -49,8 +57,8 @@ function M:clear()
   self.items, self.explained, self.last_problem = {}, false, nil
 end
 
-function M:add(stamp, text)
-  self.items[#self.items + 1] = stamp .. " " .. text
+function M:add(stamp, text, kind)
+  self.items[#self.items + 1] = { stamp = stamp, text = text, kind = kind }
   while #self.items > self.cap do table.remove(self.items, 1) end
 end
 
@@ -62,47 +70,49 @@ local function moved(arrow, word, f)
   return text
 end
 
--- The text for an event, or nil when it isn't worth showing. `problem` marks texts that repeat while a fault lasts.
+-- The text and kind for an event, or nil when it isn't worth showing. A "problem" that repeats is shown once.
 local function describe(self, ev, f)
-  if ev == "applied-cf" then return moved(OUT, "send", f) end
-  if ev == "applied-lrc" then return moved(IN, "receive", f) end
-  if ev == "link-up" then return "Connected to Chromaforge" end
+  if ev == "applied-cf" then return moved(OUT, "send", f), "send" end
+  if ev == "applied-lrc" then return moved(IN, "receive", f), "receive" end
+  if ev == "link-up" then return "Connected to Chromaforge", "info" end
   if ev == "link-down" then
     self.explained = true
-    return "Connection to Chromaforge closed"
+    return "Connection to Chromaforge closed", "warn"
   end
   if ev == "cf-not-found" then
     self.explained = true
-    return "Chromaforge not found: is it running with External Control on?"
+    return "Chromaforge not found: is it running with External Control on?", "warn"
   end
   if ev == "relay-exit" then
     if self.explained then
       self.explained = false
       return nil
     end
-    return "Connection to Chromaforge closed"
+    return "Connection to Chromaforge closed", "warn"
   end
-  if ev == "index-missing" then return "Catalogs don't match: Chromaforge's library has no import of this catalog" end
-  if ev == "mapping-loaded" then return "Catalogs match" end
-  if ev == "library-changed" then return "Chromaforge opened another library" end
-  if ev == "status" and type(f.text) == "string" and f.text:find("^Chromaforge refused") then return f.text end
+  if ev == "index-missing" then
+    return "Catalogs don't match: Chromaforge's library has no import of this catalog", "warn"
+  end
+  if ev == "mapping-loaded" then return "Catalogs match", "info" end
+  if ev == "library-changed" then return "Chromaforge opened another library", "info" end
+  if ev == "status" and type(f.text) == "string" and f.text:find("^Chromaforge refused") then return f.text, "warn" end
   if ev == "cf-read-failed" or ev == "tick-error" or ev == "socket-error" or ev == "crashed" or ev == "no-token" then
     local why = f.err or f.why
-    return "Problem: " .. (why and tostring(why) or ev), true
+    return "Problem: " .. (why and tostring(why) or ev), "problem"
   end
   return nil
 end
 
 function M:event(ev, fields, stamp)
-  local text, problem = describe(self, ev, fields or {})
+  local text, kind = describe(self, ev, fields or {})
   if not text then return end
-  if problem then
+  if kind == "problem" then
     if text == self.last_problem then return end
     self.last_problem = text
   else
     self.last_problem = nil
   end
-  self:add(stamp or "", text)
+  self:add(stamp or "", text, kind)
 end
 
 return M

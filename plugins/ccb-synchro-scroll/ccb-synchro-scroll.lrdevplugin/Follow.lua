@@ -28,7 +28,7 @@ local M = {}
 local SEND_PORT, RECV_PORT = 19491, 19492
 local TICK = 0.1
 local LOG_LINES = 40
-local MESSAGES = 100 -- what the window lists
+local MESSAGES = 10 -- what the window lists
 local READS = { ["library.state"] = true, ["library.info"] = true, ["library.folders"] = true }
 
 local logger = LrLogger("SynchroScroll")

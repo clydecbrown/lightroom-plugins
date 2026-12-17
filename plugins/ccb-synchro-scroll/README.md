@@ -14,7 +14,7 @@ catalog (`library.importLightroom`). macOS only. Not released yet.
    it running.
 4. When you are done, uncheck **Synch**.
 
-The window lists what was sent and received, newest first (the last 100), and says so when Chromaforge can't be reached
+The window lists what was sent and received, oldest first, newest at the bottom (the last 10, coloured by kind), and says so when Chromaforge can't be reached
 or its library wasn't imported from this catalog; it is empty while Synch is off. If Chromaforge quits, restarts or
 opens another library, the plug-in reconnects and reloads its photo mapping on its own.
 **Direction** is *Both directions* (default), *Chromaforge leads Lightroom* (LrC only receives) or *Lightroom leads
