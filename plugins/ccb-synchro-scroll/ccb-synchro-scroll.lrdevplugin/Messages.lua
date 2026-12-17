@@ -93,7 +93,15 @@ local function describe(self, ev, f)
   if ev == "index-missing" then
     return "Catalogs don't match: Chromaforge's library has no import of this catalog", "warn"
   end
-  if ev == "mapping-loaded" then return "Catalogs match", "info" end
+  if ev == "catalog-mismatch" then
+    return string.format("Catalogs don't match (%s of %s photos)", tostring(f.matched), tostring(f.total)), "warn"
+  end
+  if ev == "mapping-loaded" then
+    if f.total then
+      return string.format("Catalogs match (%s of %s photos)", tostring(f.matched), tostring(f.total)), "info"
+    end
+    return "Catalogs match", "info"
+  end
   if ev == "library-changed" then return "Chromaforge opened another library", "info" end
   if ev == "status" and type(f.text) == "string" and f.text:find("^Chromaforge refused") then return f.text, "warn" end
   if ev == "cf-read-failed" or ev == "tick-error" or ev == "socket-error" or ev == "crashed" or ev == "no-token" then

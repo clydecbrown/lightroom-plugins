@@ -278,7 +278,9 @@ function M.run(context, last_port)
     LrPathUtils.child(LrPathUtils.getStandardFilePath("temp"), "synchro-scroll-realpath.txt"), read_file))
   local function make_follower()
     return Follower.new {
-      lrc = { read = LrcNav.read, apply = LrcNav.apply }, cf = cf, real = real, direction = S.direction,
+      lrc = {
+        read = LrcNav.read, apply = LrcNav.apply, uuids = LrcNav.uuids,
+      }, cf = cf, real = real, direction = S.direction,
       clock = LrDate.currentTime, log = log, epoch = math.floor(now()),
       load_index = function(path)
         local text = read_file(path)

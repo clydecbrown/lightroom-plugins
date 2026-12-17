@@ -48,3 +48,13 @@ t.test("folder keys: symlinks resolved, trailing slash removed, root kept", func
 end)
 
 t.done()
+
+t.test("overlap counts how many of the catalog's photos the index knows, ignoring case", function()
+  local m = Mapping.new({ photos = { AB = "p1", CD = "p2" } })
+  local matched, total = m:overlap { "ab", "CD", "EF", "GH" }
+  t.eq(matched, 2)
+  t.eq(total, 4)
+  matched, total = m:overlap {}
+  t.eq(matched, 0)
+  t.eq(total, 0)
+end)

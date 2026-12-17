@@ -114,4 +114,15 @@ function M.apply(state)
   return { cmd_ms = math.floor((LrDate.currentTime() - started) * 1000 + 0.5) }
 end
 
+-- The uuid of every photo in the active catalog (for the check that Chromaforge has the same photos).
+function M.uuids()
+  local catalog = LrApplication.activeCatalog()
+  local photos = catalog:getAllPhotos()
+  local out = {}
+  for _, meta in pairs(catalog:batchGetRawMetadata(photos, { "uuid" })) do
+    if type(meta.uuid) == "string" then out[#out + 1] = meta.uuid end
+  end
+  return out
+end
+
 return M

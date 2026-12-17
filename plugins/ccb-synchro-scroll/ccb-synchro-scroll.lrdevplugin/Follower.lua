@@ -2,7 +2,8 @@
 -- no SDK: everything it touches is passed in, so it is tested against simulated apps.
 --
 --   Follower.new {
---     lrc = { read = fn() -> snapshot, apply = fn(snapshot) -> actual snapshot },
+--     lrc = { read = fn() -> snapshot, apply = fn(snapshot) -> actual snapshot,
+--             uuids = fn() -> { uuid, ... }  (optional: every photo in the catalog, for the catalog check) },
 --     cf = { execute = fn(command, params) -> result|nil, err,  call = fn(method, params) -> result|nil, err },
 --     real = RealPath, load_index = fn(path) -> index table | nil, err, direction = "both"|"follow"|"lead",
 --     clock = fn, log = fn(event, fields) }
@@ -24,6 +25,7 @@ M.__index = M
 
 local RETRY_LOAD = 5 -- seconds between tries to find the import index
 local RECHECK_LIBRARY = 5 -- seconds between checks that Chromaforge still has the same library open
+local MATCH_SHARE = 0.9 -- of LrC's photos, at least this share must be in the import index
 local PERF_EVERY = 10 -- seconds between perf lines
 local SETTLE = 0.25 -- seconds after an LrC apply before its real state is read back (inside the 0.5 s quiet window)
 
@@ -41,6 +43,7 @@ end
 function M:reset()
   self.ready, self.seeded, self.problem, self.mapping, self.retry_at = false, false, nil, nil, -math.huge
   self.library, self.recheck_at = nil, math.huge
+  self.lrc_uuids = nil
   self.sl = Sync.new { origin = "lrc", quiet = self.quiet, clock = self.clock, epoch = self.epoch }
   self.sc = Sync.new { origin = "cf", quiet = self.quiet, clock = self.clock, epoch = self.epoch }
   self.stats = {
@@ -99,10 +102,24 @@ function M:load()
     return false
   end
   self.real:prime(catalog_paths(index))
-  self.mapping = Mapping.new(index, self:realfn())
+  local mapping = Mapping.new(index, self:realfn())
+  local matched, total
+  if self.lrc.uuids then
+    -- LrC's photo list is read once per connection; the index is read again on every try
+    self.lrc_uuids = self.lrc_uuids or self.lrc.uuids()
+    matched, total = mapping:overlap(self.lrc_uuids)
+    if total > 0 and matched < total * MATCH_SHARE then
+      self.problem = "the catalogs don't match: Chromaforge's library knows " .. matched .. " of " .. total
+        .. " photos in this catalog"
+      self.retry_at = self.clock() + RETRY_LOAD
+      self.log("catalog-mismatch", { matched = matched, total = total, library = info.path })
+      return false
+    end
+  end
+  self.mapping = mapping
   self.ready, self.problem = true, nil
   self.library, self.recheck_at = info.path, self.clock() + RECHECK_LIBRARY
-  self.log("mapping-loaded", { library = info.path })
+  self.log("mapping-loaded", { library = info.path, matched = matched, total = total })
   return true
 end
 

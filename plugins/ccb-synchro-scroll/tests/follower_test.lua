@@ -346,3 +346,43 @@ t.test("unreadable Chromaforge state is skipped for that tick", function()
 end)
 
 t.done()
+
+t.test("the catalog check: a library that knows most of LrC's photos matches and the counts are logged", function()
+  local r = rig()
+  r.lrc.uuids = function() return { "U1", "U2", "U3", "U4" } end
+  r.tick()
+  t.eq(r.f.ready, false) -- 3 of 4 is below the threshold
+  local ok = rig()
+  ok.lrc.uuids = function() return { "u1", "U2", "U3" } end
+  ok.tick()
+  t.eq(ok.f.ready, true)
+  local l = ok.logged("mapping-loaded")[1]
+  t.eq(l.matched, 3)
+  t.eq(l.total, 3)
+end)
+
+t.test("a library of other photos is refused on every attempt, and LrC's photos are listed once", function()
+  local r = rig()
+  local lists = 0
+  r.lrc.uuids = function() lists = lists + 1; return { "X1", "X2", "X3", "X4", "X5", "X6", "X7", "X8", "X9", "U1" } end
+  r.tick()
+  t.eq(r.f.ready, false)
+  t.ok(r.f.problem:find("don't match", 1, true))
+  local first = r.logged("catalog-mismatch")[1]
+  t.eq(first.matched, 1)
+  t.eq(first.total, 10)
+  r.tick(6)
+  r.tick(6)
+  t.eq(#r.logged("catalog-mismatch"), 3)
+  t.eq(lists, 1)
+  r.lrc.state.selected = { "U2" }
+  r.tick()
+  t.eq(r.cf.count("library.select"), 0)
+end)
+
+t.test("an empty catalog can't be told apart from a match, so it syncs", function()
+  local r = rig()
+  r.lrc.uuids = function() return {} end
+  r.tick()
+  t.eq(r.f.ready, true)
+end)

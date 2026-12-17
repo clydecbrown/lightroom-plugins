@@ -21,6 +21,16 @@ function M.collection_key(key, realpath)
   return (realpath or identity)(path) .. ":" .. ident
 end
 
+-- How many of `uuids` (LrC photo ids) the index knows, and how many were given.
+function M:overlap(uuids)
+  local matched, total = 0, 0
+  for _, u in ipairs(uuids or {}) do
+    total = total + 1
+    if self.to_cf[tostring(u):upper()] ~= nil then matched = matched + 1 end
+  end
+  return matched, total
+end
+
 function M.new(index, realpath)
   local self = setmetatable({
     realpath = realpath or identity, to_cf = {}, to_lrc = {}, album_of = {}, coll_of = {},
