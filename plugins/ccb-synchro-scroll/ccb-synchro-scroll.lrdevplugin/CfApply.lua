@@ -56,7 +56,7 @@ function M.run(client, mapping, state, opts, done)
 
   steps[#steps + 1] = function(nxt)
     local src = state.source
-    if not src or (state.module and state.module ~= "library") then return nxt() end
+    if not src then return nxt() end
     if same_source(src, current.source) then
       result.source = "same"
       return nxt()

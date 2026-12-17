@@ -91,7 +91,7 @@ function M.apply(state)
     LrTasks.sleep(0.05)
   end
   local library = state.module == nil or state.module == "library"
-  if state.source and library then
+  if state.source then
     if apply_source(catalog, state.source) == "ok" then LrTasks.sleep(0.1) end
   end
   local photos = {}

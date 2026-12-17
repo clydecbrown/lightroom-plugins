@@ -105,3 +105,11 @@ t.test("an empty snapshot does nothing and still calls back", function()
 end)
 
 t.done()
+
+t.test("a source change is sent while Chromaforge is in the Develop module too", function()
+  local c = client()
+  local r = run(c, { module = "develop", source = { kind = "all", key = "all" }, selected = { "U1" }, active = "U1" },
+    { module = "develop", source = { kind = "folder", key = "/private/tmp/pics" } })
+  t.ok(c:names():find("library.source", 1, true), c:names())
+  t.eq(r.source, "ok")
+end)
