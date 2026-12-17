@@ -7,6 +7,7 @@
 -- `current` is the last state read from Chromaforge: a module or source that already matches is not sent again.
 -- `result` has one entry per step ("ok", "same", or the reason) plus `unmapped` (photos not in the index).
 local Mapping = require "Mapping"
+local Source = require "SourceKey"
 
 local M = {}
 
@@ -56,7 +57,7 @@ function M.run(client, mapping, state, opts, done)
 
   steps[#steps + 1] = function(nxt)
     local src = state.source
-    if not src then return nxt() end
+    if not src or not Source.applies_in(state.module, src) then return nxt() end
     if same_source(src, current.source) then
       result.source = "same"
       return nxt()

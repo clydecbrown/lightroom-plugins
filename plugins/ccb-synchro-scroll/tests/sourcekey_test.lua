@@ -26,3 +26,11 @@ t.test("same_source compares kind and key, and treats a missing source as unknow
 end)
 
 t.done()
+
+t.test("outside Library only a collection source can be applied", function()
+  t.ok(Source.applies_in("library", { kind = "folder", key = "/a" }))
+  t.ok(Source.applies_in(nil, { kind = "all" }))
+  t.ok(Source.applies_in("develop", { kind = "collection", key = "/c:1" }))
+  t.ok(not Source.applies_in("develop", { kind = "folder", key = "/a" }))
+  t.ok(not Source.applies_in("map", { kind = "all" }))
+end)

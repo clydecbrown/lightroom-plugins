@@ -18,6 +18,7 @@ local CfState = require "CfState"
 local Messages = require "Messages"
 local Mapping = require "Mapping"
 local Snapshot = require "Snapshot"
+local Source = require "SourceKey"
 local Sync = require "Sync"
 
 local M = {}
@@ -181,6 +182,18 @@ function M:timing(fields, dir, ctx, apply_start)
 end
 
 -- When a part of the state didn't take, say what was wanted and what it is now (kept local, never reported back).
+-- What differs between what was wanted and what the app shows. A source the app can't take in its current module
+-- (see SourceKey.applies_in) is skipped on purpose, so it isn't counted as a part that failed to apply.
+local function applied_diff(wanted, actual)
+  local diff = Snapshot.changes(wanted, actual)
+  if Source.applies_in(wanted.module, wanted.source) then return diff end
+  local out = {}
+  for _, name in ipairs(diff) do
+    if name ~= "source" then out[#out + 1] = name end
+  end
+  return out
+end
+
 local function note_mismatch(fields, wanted, actual, diff)
   if #diff == 0 or not actual then return end
   fields.want, fields.got = describe(wanted), describe(actual)
@@ -204,7 +217,7 @@ function M:apply_cf(state, current, ctx)
   local actual = self:read_cf()
   self.sc:applied(actual or state)
   self.stats.to_cf = self.stats.to_cf + 1
-  local diff = actual and Snapshot.changes(state, actual) or {}
+  local diff = actual and applied_diff(state, actual) or {}
   if #diff > 0 then self.stats.mismatches = self.stats.mismatches + 1 end
   local fields = { mismatch = table.concat(diff, "+") }
   for k, v in pairs(result or {}) do fields[k] = v end
@@ -237,7 +250,7 @@ function M:settle_check(lrc_state)
   if not s or self.clock() < s.due then return end
   self.settle = nil
   self.sl:record(lrc_state)
-  local diff = Snapshot.changes(s.state, lrc_state)
+  local diff = applied_diff(s.state, lrc_state)
   local fields = { mismatch = table.concat(diff, "+") }
   note_mismatch(fields, s.state, lrc_state, diff)
   if #diff > 0 then self.stats.mismatches = self.stats.mismatches + 1 end

@@ -106,10 +106,15 @@ end)
 
 t.done()
 
-t.test("a source change is sent while Chromaforge is in the Develop module too", function()
+t.test("outside Library only a collection change is sent; folders and All Photographs wait for Library", function()
   local c = client()
-  local r = run(c, { module = "develop", source = { kind = "all", key = "all" }, selected = { "U1" }, active = "U1" },
-    { module = "develop", source = { kind = "folder", key = "/private/tmp/pics" } })
+  local r = run(c, { module = "develop", source = { kind = "collection", key = "/cat/x.lrcat:7" }, selected = {} },
+    { module = "develop", source = { kind = "all", key = "all" } })
   t.ok(c:names():find("library.source", 1, true), c:names())
   t.eq(r.source, "ok")
+  for _, src in ipairs { { kind = "all", key = "all" }, { kind = "folder", key = "/private/tmp/pics" } } do
+    c = client()
+    run(c, { module = "develop", source = src, selected = {} }, { module = "develop" })
+    t.ok(not c:names():find("library.source", 1, true), c:names())
+  end
 end)

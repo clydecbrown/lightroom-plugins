@@ -28,7 +28,7 @@ to Chromaforge and about 0.3 s the other way (Chromaforge is polled).
 ## Known limits
 
 - Module follows for Library, Develop, Map and Slideshow; the other modules (Book, Print, Web) don't follow yet.
-- Folder and collection changes follow while LrC is in the Library module, not in Develop.
+- Folder and All Photographs changes follow while LrC is in the Library module; in Develop only collection changes follow.
 - macOS only.
 
 ## How it works

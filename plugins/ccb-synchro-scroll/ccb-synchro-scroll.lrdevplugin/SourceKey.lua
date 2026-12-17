@@ -19,6 +19,13 @@ function M.collection_id(key)
   return tonumber(key:match(":(%d+)$"))
 end
 
+-- Whether a source change can be applied while the app is in `module`: any source in Library (or an unknown module),
+-- but only a collection elsewhere (seen live in Develop: collections follow; folders and All can't be set).
+function M.applies_in(module, src)
+  if module == nil or module == "library" then return true end
+  return type(src) == "table" and src.kind == "collection"
+end
+
 -- True when two sources are the same place, or either is unknown (nil).
 function M.same(a, b)
   if a == nil or b == nil then return true end

@@ -386,3 +386,16 @@ t.test("an empty catalog can't be told apart from a match, so it syncs", functio
   r.tick()
   t.eq(r.f.ready, true)
 end)
+
+t.test("a folder change in Develop, which can't be applied there, is not reported as a mismatch", function()
+  local r = rig()
+  r.tick()
+  r.lrc.state.module = "develop"
+  r.lrc.state.active, r.lrc.state.selected = "U2", { "U2" }
+  r.lrc.state.source = { kind = "folder", key = "/pics", name = "pics" }
+  r.tick()
+  local a = r.logged("applied-cf")[1]
+  t.ok(a, "the selection still went across")
+  t.eq(a.mismatch, "")
+  t.eq(r.f.stats.mismatches, 0)
+end)
