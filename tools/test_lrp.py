@@ -110,7 +110,7 @@ class Repo(unittest.TestCase):
         self.assertFails(["release", "sample-v0.3.0"], r"VERSION is 0\.2\.1, not 0\.3\.0")
 
     def test_missing_changelog_section(self):
-        self.edit("sample.lrdevplugin/Info.lua", "revision = 1", "revision = 2")
+        self.edit("sample.lrdevplugin/Info.lua", 'revision = 1, display = "0.2.1"', 'revision = 2, display = "0.2.2"')
         self.assertFails(["release", "sample-v0.2.2"], r"no `## \[0\.2\.2\] - YYYY-MM-DD` section")
 
     def test_undated_changelog_section(self):
@@ -131,6 +131,15 @@ class Repo(unittest.TestCase):
     def test_display_name_prefix(self):
         self.edit("sample.lrdevplugin/Info.lua", "=ccb Sample", "=Sample")
         self.assertFails(["check"], r"LrPluginName must start with `ccb `")
+
+    def test_version_has_three_numbers_shown_as_such(self):
+        # LrC shows major.minor.revision.build and drops zeros at the end, so 0.1.0 would read "0.1" without `display`
+        self.edit("sample.lrdevplugin/Info.lua", 'display = "0.2.1"', 'display = "0.2"')
+        self.assertFails(["check"], r"display = \"0\.2\.1\"")
+
+    def test_version_has_no_build_number(self):
+        self.edit("sample.lrdevplugin/Info.lua", 'display = "0.2.1"', 'display = "0.2.1", build = 7')
+        self.assertFails(["check"], r"no `build`")
 
     def test_non_numeric_version(self):
         self.edit("sample.lrdevplugin/Info.lua", "minor = 2", 'minor = "2b"')

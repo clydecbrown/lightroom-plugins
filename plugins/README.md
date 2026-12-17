@@ -21,7 +21,7 @@ the plug-in does: `ccb Rename by capture time`. It marks our plug-ins in the men
     LrToolkitIdentifier = "io.github.clydecbrown.lightroom.<name>",  -- never changes after the first release
     LrPluginName = LOC "$$$/<Name>/PluginName=ccb <What it does>",
     LrPluginInfoUrl = "https://github.com/clydecbrown/lightroom-plugins/tree/main/plugins/<name>",
-    VERSION = { major = 0, minor = 1, revision = 0, build = 0 },   -- the release tag must match it
+    VERSION = { major = 0, minor = 1, revision = 0, display = "0.1.0" },   -- three numbers; the release tag must match it
     -- menu items, export/publish services, metadata providers, …
   }
   ```

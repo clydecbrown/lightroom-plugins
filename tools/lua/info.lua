@@ -27,4 +27,5 @@ if type(t.VERSION) == "table" then
   out("minor", t.VERSION.minor)
   out("revision", t.VERSION.revision)
   out("build", t.VERSION.build)
+  out("display", t.VERSION.display)
 end

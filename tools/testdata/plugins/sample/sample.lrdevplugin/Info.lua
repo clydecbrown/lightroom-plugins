@@ -4,5 +4,5 @@ return {
   LrSdkMinimumVersion = 13.0,
   LrToolkitIdentifier = "io.github.clydecbrown.lightroom.sample",
   LrPluginName = LOC "$$$/Sample/PluginName=ccb Sample",
-  VERSION = { major = 0, minor = 2, revision = 1, build = 0 },
+  VERSION = { major = 0, minor = 2, revision = 1, display = "0.2.1" },
 }

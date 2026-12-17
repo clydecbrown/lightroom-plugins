@@ -14,5 +14,5 @@ return {
   LrLibraryMenuItems = {
     { title = LOC "$$$/SynchroScroll/MenuSynch=Synch with Chromaforge...", file = "ShowFollow.lua" },
   },
-  VERSION = { major = 0, minor = 1, revision = 0, build = 0 },
+  VERSION = { major = 0, minor = 1, revision = 0, display = "0.1.0" },
 }

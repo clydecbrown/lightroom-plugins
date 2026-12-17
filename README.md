@@ -27,7 +27,7 @@ Lua 5.1 and luacheck, runs the syntax check and the tests under 5.1, and treats 
 
 ## Versions
 
-Each plug-in has its own version: `VERSION = { major = …, minor = …, revision = …, build = 0 }` in its `Info.lua`,
+Each plug-in has its own version: `VERSION = { major = …, minor = …, revision = …, display = "x.y.z" }` in its `Info.lua`,
 which is what the Plug-in Manager shows. It's the only place the version is written; `lrp.py` reads it from there.
 
 ## Releases

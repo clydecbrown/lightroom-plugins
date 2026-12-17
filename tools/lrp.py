@@ -87,9 +87,16 @@ class Plugin:
         i = self.info()
         parts = [i.get(k) for k in ("major", "minor", "revision")]
         if not all(p is not None and re.fullmatch(r"\d+", p) for p in parts):
-            raise Fail(f"{self.name}: Info.lua needs VERSION = {{ major = …, minor = …, revision = …, build = 0 }} "
-                       f"with whole numbers (got {parts})")
-        return ".".join(parts)
+            raise Fail(f"{self.name}: Info.lua needs VERSION = {{ major = …, minor = …, revision = …, "
+                       f"display = \"x.y.z\" }} with whole numbers (got {parts})")
+        version = ".".join(parts)
+        if i.get("build") not in (None, "0"):
+            raise Fail(f"{self.name}: VERSION has no `build`: versions are three numbers (got build = {i.get('build')})")
+        # LrC shows major.minor.revision.build and leaves off zeros at the end, so 0.1.0 would read "0.1"
+        if i.get("display") != version:
+            raise Fail(f"{self.name}: VERSION needs display = \"{version}\" so the Plug-in Manager shows three numbers "
+                       f"(got {i.get('display')!r})")
+        return version
 
     def display_name(self):
         return self.info().get("LrPluginName", "")
