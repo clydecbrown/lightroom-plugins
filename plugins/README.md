@@ -4,8 +4,8 @@ One folder per plug-in, each released on its own (see the top-level README → R
 plug-in's short name: its tag prefix (`<name>-v<version>`), its issue label and the name of its release file
 (`<name>-<version>.zip`). Lowercase letters, digits and `-`, not starting or ending with `-`.
 
-The display name (`LrPluginName`, shown in the Plug-in Manager and menus) starts with a lowercase `ccb: `, then what
-the plug-in does: `ccb: Rename by capture time`. It marks our plug-ins in the menus; keep it lowercase, never `CCB:`.
+The display name (`LrPluginName`, shown in the Plug-in Manager and menus) starts with a lowercase `ccb `, then what
+the plug-in does: `ccb Rename by capture time`. It marks our plug-ins in the menus; keep it lowercase, never `CCB:`.
 
 ## Adding one
 
@@ -19,7 +19,7 @@ the plug-in does: `ccb: Rename by capture time`. It marks our plug-ins in the me
     LrSdkVersion = 15.3,          -- the newest SDK whose features it uses (the docs we develop with)
     LrSdkMinimumVersion = 15.0,   -- the oldest LrC it runs on; LrC won't load it below this
     LrToolkitIdentifier = "io.github.clydecbrown.lightroom.<name>",  -- never changes after the first release
-    LrPluginName = LOC "$$$/<Name>/PluginName=ccb: <What it does>",
+    LrPluginName = LOC "$$$/<Name>/PluginName=ccb <What it does>",
     LrPluginInfoUrl = "https://github.com/clydecbrown/lightroom-plugins/tree/main/plugins/<name>",
     VERSION = { major = 0, minor = 1, revision = 0, build = 0 },   -- the release tag must match it
     -- menu items, export/publish services, metadata providers, …

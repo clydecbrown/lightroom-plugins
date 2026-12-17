@@ -21,7 +21,7 @@ and releases, and `plugins/README.md` explains how to add a plug-in.
 ## Names
 
 - A plug-in's folder name (`plugins/<name>/`) is its tag prefix, its issue label and the name of its release file.
-- The display name (`LrPluginName`) starts with a lowercase `ccb: `.
+- The display name (`LrPluginName`) starts with a lowercase `ccb ` (no colon).
 - `LrToolkitIdentifier` is `io.github.clydecbrown.lightroom.<name>` and never changes after the first release: LrC
   keys a plug-in's preferences and its catalog metadata by it, so a new identifier is a different plug-in.
 

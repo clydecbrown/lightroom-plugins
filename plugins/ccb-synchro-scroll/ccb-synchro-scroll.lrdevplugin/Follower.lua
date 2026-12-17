@@ -14,6 +14,7 @@
 -- didn't take stays where it is instead of being reported back as a change (which made the other app revert).
 local CfApply = require "CfApply"
 local CfState = require "CfState"
+local Messages = require "Messages"
 local Mapping = require "Mapping"
 local Snapshot = require "Snapshot"
 local Sync = require "Sync"
@@ -191,6 +192,7 @@ function M:apply_cf(state, current, ctx)
   local fields = { mismatch = table.concat(diff, "+") }
   for k, v in pairs(result or {}) do fields[k] = v end
   fields.cmd_ms = cmd_ms
+  fields.what = Messages.brief(state)
   note_mismatch(fields, state, actual, diff)
   self:timing(fields, "lrc>cf", ctx, a0)
   self.stats.last_to_cf_ms = fields.lag_ms
@@ -204,7 +206,7 @@ function M:apply_lrc(state, ctx)
   -- no waiting here: the real state is read on the first tick after SETTLE (see settle_check)
   self.settle = { state = state, due = self.clock() + SETTLE }
   self.stats.to_lrc = self.stats.to_lrc + 1
-  local fields = {}
+  local fields = { what = Messages.brief(state) }
   if type(res) == "table" and type(res.cmd_ms) == "number" then fields.cmd_ms = res.cmd_ms end
   self:timing(fields, "cf>lrc", ctx, a0)
   self.stats.last_to_lrc_ms = fields.lag_ms

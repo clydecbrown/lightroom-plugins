@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""latency.py [LOG] [--last-minutes N]: summarises the Follow Chromaforge timing lines in the SynchroScroll log.
+"""latency.py [LOG] [--last-minutes N]: summarises the Synch with Chromaforge timing lines in the SynchroScroll log.
 
 For each direction (lrc>cf: an LrC change reaching Chromaforge; cf>lrc: the other way) and each wake-up kind (poll: the
 10 Hz loop noticed; nudge: an LrC observer woke it) it prints how many applies there were and the median, p90 and max of
@@ -62,7 +62,7 @@ def summarise(rows, last_minutes=None):
             f"ticks {ticks}: read avg {avg:.0f} ms, worst {max(int(p['read_max_ms']) for p in perf)} ms; "
             f"woken by poll {sum(int(p['polled']) for p in perf)}, by observer {sum(int(p['nudged']) for p in perf)}"
         )
-    return out or ["no Follow Chromaforge timing lines found"]
+    return out or ["no Synch with Chromaforge timing lines found"]
 
 
 def main(argv):

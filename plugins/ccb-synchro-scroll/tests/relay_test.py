@@ -2,7 +2,7 @@
 """Script test for relay.sh (AC-1): lines pass both ways, and nothing is left running when any end closes.
 
 Uses tools/fake_lrc.py (stands in for LrC's two LrSocket listeners) and tools/fake_cf.py. No Lightroom or Chromaforge
-needed. Run: python3 -I plugins/synchro-scroll/tests/relay_test.py
+needed. Run: python3 -I plugins/ccb-synchro-scroll/tests/relay_test.py
 """
 import os
 import queue
@@ -13,7 +13,7 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-RELAY = os.path.join(ROOT, "synchro-scroll.lrdevplugin", "relay.sh")
+RELAY = os.path.join(ROOT, "ccb-synchro-scroll.lrdevplugin", "relay.sh")
 FAKE_LRC = os.path.join(ROOT, "tools", "fake_lrc.py")
 FAKE_CF = os.path.join(ROOT, "tools", "fake_cf.py")
 SEND, RECV, CF, TOKEN = 19591, 19592, 19581, "t0k"

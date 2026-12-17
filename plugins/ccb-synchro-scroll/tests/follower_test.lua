@@ -216,6 +216,7 @@ t.test("every apply logs its direction, what woke the loop, and where the time w
   local a = r.logged("applied-cf")[1]
   t.eq(a.dir, "lrc>cf")
   t.eq(a.wake, "nudge")
+  t.ok(type(a.what) == "string" and a.what:find("1 photo", 1, true), "what was sent, in words: " .. tostring(a.what))
   t.ok(a.read_ms >= 20, "two reads at 10 ms each, got " .. tostring(a.read_ms))
   t.ok(a.apply_ms >= 30, "select plus the read back, got " .. tostring(a.apply_ms))
   t.eq(a.total_ms, a.read_ms + a.apply_ms)
@@ -227,6 +228,7 @@ t.test("every apply logs its direction, what woke the loop, and where the time w
   local b = r.logged("applied-lrc")[1]
   t.eq(b.dir, "cf>lrc")
   t.eq(b.wake, "poll")
+  t.ok(type(b.what) == "string" and b.what:find("photo", 1, true), "what was received, in words: " .. tostring(b.what))
   t.ok(b.apply_ms >= 50)
   t.eq(b.mismatch, nil) -- judged later, once LrC has settled
   t.eq(r.f.stats.last_to_lrc_ms, b.lag_ms)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test for tools/latency.py with synthetic log lines. Run: python3 -I plugins/synchro-scroll/tests/latency_test.py"""
+"""Test for tools/latency.py with synthetic log lines. Run: python3 -I plugins/ccb-synchro-scroll/tests/latency_test.py"""
 import os
 import sys
 import unittest
@@ -45,7 +45,7 @@ class LatencyTest(unittest.TestCase):
         self.assertIn("lrc>cf   nudge  n=  1", recent)
 
     def test_empty(self):
-        self.assertEqual(latency.summarise(latency.parse(["nothing\n"])), ["no Follow Chromaforge timing lines found"])
+        self.assertEqual(latency.summarise(latency.parse(["nothing\n"])), ["no Synch with Chromaforge timing lines found"])
 
 
 if __name__ == "__main__":

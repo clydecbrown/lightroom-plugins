@@ -1,0 +1,17 @@
+return {
+  LrSdkVersion = 15.3,
+  LrSdkMinimumVersion = 15.0,
+  LrToolkitIdentifier = "io.github.clydecbrown.lightroom.ccb-synchro-scroll",
+  LrPluginName = LOC "$$$/SynchroScroll/PluginName=ccb Synchro Scroll",
+  LrPluginInfoUrl = "https://github.com/clydecbrown/lightroom-plugins/tree/main/plugins/ccb-synchro-scroll",
+  LrForceInitPlugin = true,
+  LrInitPlugin = "Init.lua",
+  LrShutdownPlugin = "Shutdown.lua",
+  LrExportMenuItems = {
+    { title = LOC "$$$/SynchroScroll/MenuSynch=Synch with Chromaforge...", file = "ShowFollow.lua" },
+  },
+  LrLibraryMenuItems = {
+    { title = LOC "$$$/SynchroScroll/MenuSynch=Synch with Chromaforge...", file = "ShowFollow.lua" },
+  },
+  VERSION = { major = 0, minor = 1, revision = 0, build = 0 },
+}

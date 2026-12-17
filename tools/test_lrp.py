@@ -124,8 +124,8 @@ class Repo(unittest.TestCase):
         self.assertFails(["release", "other-v0.2.1"], r"no plug-in `other`")
 
     def test_display_name_prefix(self):
-        self.edit("sample.lrdevplugin/Info.lua", "=ccb: Sample", "=Sample")
-        self.assertFails(["check"], r"LrPluginName must start with `ccb: `")
+        self.edit("sample.lrdevplugin/Info.lua", "=ccb Sample", "=Sample")
+        self.assertFails(["check"], r"LrPluginName must start with `ccb `")
 
     def test_non_numeric_version(self):
         self.edit("sample.lrdevplugin/Info.lua", "minor = 2", 'minor = "2b"')

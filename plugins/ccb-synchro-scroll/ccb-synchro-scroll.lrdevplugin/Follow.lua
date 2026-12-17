@@ -1,4 +1,4 @@
--- Runtime of "Follow Chromaforge": the LrC side that needs no helper from the user. It owns LrC's two socket
+-- Runtime of "Synch with Chromaforge": the LrC side that needs no helper from the user. It owns LrC's two socket
 -- listeners, keeps `relay.sh` running (which joins them to Chromaforge's control port with nc and ends by itself
 -- when LrC or Chromaforge goes away), finds Chromaforge from its control-token files, and runs the Follower loop.
 -- All SDK calls and timing live here; the decisions are in the tested modules.
@@ -16,6 +16,7 @@ local Follower = require "Follower"
 local Handshake = require "Handshake"
 local Json = require "Json"
 local Lines = require "Lines"
+local Messages = require "Messages"
 local LrcNav = require "LrcNav"
 local RealPath = require "RealPath"
 local Relay = require "Relay"
@@ -27,12 +28,15 @@ local M = {}
 local SEND_PORT, RECV_PORT = 19491, 19492
 local TICK = 0.1
 local LOG_LINES = 40
+local MESSAGES = 100 -- what the window lists
 local READS = { ["library.state"] = true, ["library.info"] = true, ["library.folders"] = true }
 
 local logger = LrLogger("SynchroScroll")
 logger:enable("logfile")
 
-local S = { running = false, status = "off", lines = {}, direction = "both", stats = {} }
+local S = {
+  running = false, status = "off", lines = {}, messages = Messages.new(MESSAGES), direction = "both", stats = {},
+}
 M.state = S
 
 local function now() return LrDate.currentTime() + 978307200 end
@@ -45,6 +49,7 @@ local function log(ev, fields)
   logger:info(line)
   S.lines[#S.lines + 1] = os.date("%H:%M:%S ") .. ev .. " " .. table.concat(parts, " ")
   while #S.lines > LOG_LINES do table.remove(S.lines, 1) end
+  if S.running and not S.stop then S.messages:event(ev, fields, os.date("%H:%M:%S")) end
 end
 
 local function read_file(path)
@@ -93,6 +98,7 @@ function M.start(direction, last_port)
   if S.running then return end
   S.running, S.direction, S.stop = true, direction or "both", false
   S.stats = {}
+  S.messages:clear()
   LrTasks.startAsyncTask(function()
     local ok, err = LrTasks.pcall(function()
       LrFunctionContext.callWithContext("synchro-follow", function(context) M.run(context, last_port) end)
@@ -105,6 +111,7 @@ end
 
 function M.stop()
   S.stop = true
+  S.messages:clear()
 end
 
 function M.set_direction(d)
@@ -240,6 +247,7 @@ function M.run(context, last_port)
         }
         if not found then
           S.cf_problem = "Waiting for Chromaforge (it must be running with external control on)"
+          log("cf-not-found", {})
           return 1
         end
         S.cf_problem = nil

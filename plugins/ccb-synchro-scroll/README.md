@@ -1,4 +1,4 @@
-# ccb: Synchro Scroll
+# ccb Synchro Scroll
 
 Keeps Lightroom Classic (LrC) and Chromaforge on the same photos. Select a photo, switch module, or open a folder or
 collection in one app and the other follows. Chromaforge needs a copy of your catalog imported from the same Lightroom
@@ -6,15 +6,19 @@ catalog (`library.importLightroom`). macOS only. Not released yet.
 
 ## Using it
 
-1. In Chromaforge, turn on the setting that lets other apps control it (its control port). The plug-in finds the port
-   and its token by itself; you type nothing.
-2. In LrC, add `synchro-scroll.lrdevplugin` in the Plug-in Manager.
-3. Choose **Plug-in Extras ▸ Follow Chromaforge: switch on or off**, or open **Follow Chromaforge window…** (it shows the
-   status, a direction choice and the recent log). The window is optional: following runs without it.
+1. Quit Lightroom. Open Chromaforge and import this catalog. Open Lightroom again.
+2. In Chromaforge, open **Settings ▸ Connections ▸ External Control** and turn on the setting that lets other apps
+   control it. The plug-in finds the port and its token by itself; you type nothing.
+3. In LrC, add `ccb-synchro-scroll.lrdevplugin` in the Plug-in Manager, then choose **Plug-in Extras ▸ Synch with
+   Chromaforge…** and check **Synch**. The setting is remembered and resumes when LrC starts; closing the window leaves
+   it running.
+4. When you are done, uncheck **Synch**.
 
-The status reads "Waiting for Chromaforge" until it is running with its control port on, then "Following Chromaforge".
-If Chromaforge quits, restarts or opens another library, the plug-in reconnects and reloads its photo mapping on its own.
-**Direction** is *Both* (default), *Follow Chromaforge* (LrC only receives) or *Lead* (LrC only sends).
+The window lists what was sent and received, newest first (the last 100), and says so when Chromaforge can't be reached
+or its library wasn't imported from this catalog; it is empty while Synch is off. If Chromaforge quits, restarts or
+opens another library, the plug-in reconnects and reloads its photo mapping on its own.
+**Direction** is *Both directions* (default), *Chromaforge leads Lightroom* (LrC only receives) or *Lightroom leads
+Chromaforge* (LrC only sends).
 
 What is kept in step: selection and the active photo, the module, the source (all photographs, a folder, a collection),
 and the view (loupe or grid, Chromaforge to LrC only: LrC doesn't expose its own). Typical delay is about 0.1 s from LrC
@@ -60,4 +64,4 @@ catalog: LrC photo uuids to Chromaforge ids, and collections by catalog path and
 `python3 -I`: `tests/relay_test.py` (the relay against `tools/fake_cf.py` and `tools/fake_lrc.py`, no apps needed) and
 `tests/latency_test.py`. `tools/latency.py` summarises the latency lines the plug-in writes to its log.
 
-Releases: https://github.com/clydecbrown/lightroom-plugins/releases?q=synchro-scroll-v&expanded=true
+Releases: https://github.com/clydecbrown/lightroom-plugins/releases?q=ccb-synchro-scroll-v&expanded=true
