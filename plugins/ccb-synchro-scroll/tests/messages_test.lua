@@ -23,13 +23,13 @@ t.test("changes sent and received read as short messages with a direction", func
   local m, ev = feed()
   ev("applied-cf", { what = "Develop, 1 photo", mismatch = "" })
   ev("applied-lrc", { what = "Library, 3 photos", mismatch = "" })
-  t.eq(m:lines(), { "00:00:02 \226\134\144 Chromaforge: Library, 3 photos", "00:00:01 \226\134\146 Chromaforge: Develop, 1 photo" })
+  t.eq(m:lines(), { "00:00:02 \226\134\144 receive: Library, 3 photos", "00:00:01 \226\134\146 send: Develop, 1 photo" })
 end)
 
 t.test("a change that did not fully apply says so", function()
   local m, ev = feed()
   ev("applied-cf", { what = "Book, 1 photo", mismatch = "module" })
-  t.eq(m:lines()[1], "00:00:01 \226\134\146 Chromaforge: Book, 1 photo (not fully applied: module)")
+  t.eq(m:lines()[1], "00:00:01 \226\134\146 send: Book, 1 photo (not fully applied: module)")
 end)
 
 t.test("noise events print nothing", function()

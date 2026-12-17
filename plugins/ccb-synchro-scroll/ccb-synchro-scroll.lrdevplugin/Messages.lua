@@ -10,7 +10,7 @@
 local M = {}
 M.__index = M
 
-local OUT, IN = "\226\134\146", "\226\134\144" -- arrows: sent to Chromaforge, received from Chromaforge
+local OUT, IN = "\226\134\146", "\226\134\144" -- arrows: send, receive
 
 function M.brief(s)
   if type(s) ~= "table" then return "?" end
@@ -54,8 +54,8 @@ function M:add(stamp, text)
   while #self.items > self.cap do table.remove(self.items, 1) end
 end
 
-local function moved(arrow, f)
-  local text = arrow .. " Chromaforge: " .. tostring(f.what or "?")
+local function moved(arrow, word, f)
+  local text = arrow .. " " .. word .. ": " .. tostring(f.what or "?")
   if type(f.mismatch) == "string" and f.mismatch ~= "" then
     text = text .. " (not fully applied: " .. f.mismatch .. ")"
   end
@@ -64,8 +64,8 @@ end
 
 -- The text for an event, or nil when it isn't worth showing. `problem` marks texts that repeat while a fault lasts.
 local function describe(self, ev, f)
-  if ev == "applied-cf" then return moved(OUT, f) end
-  if ev == "applied-lrc" then return moved(IN, f) end
+  if ev == "applied-cf" then return moved(OUT, "send", f) end
+  if ev == "applied-lrc" then return moved(IN, "receive", f) end
   if ev == "link-up" then return "Connected to Chromaforge" end
   if ev == "link-down" then
     self.explained = true
