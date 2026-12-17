@@ -242,7 +242,8 @@ def check(root, names):
 
 
 def build_zip(p, out):
-    """<name>-<version>.zip holding <name>.lrplugin/…: sorted, stored, fixed times and modes, no dotfiles. Reproducible."""
+    """<name>-<version>.zip holding <name>.lrplugin/… and its LICENSE and README.md: sorted, stored, fixed times and
+    modes, no dotfiles. Reproducible."""
     version = p.version()
     os.makedirs(out, exist_ok=True)
     path = os.path.join(out, f"{p.name}-{version}.zip")
@@ -253,6 +254,13 @@ def build_zip(p, out):
             if not f.startswith("."):
                 full = os.path.join(base, f)
                 entries.append((os.path.relpath(full, p.src).replace(os.sep, "/"), full))
+    # The licence and readme travel with the plug-in: the plug-in's own LICENSE if it has one, else the repository's.
+    for name, places in (("LICENSE", (p.dir, p.root)), ("README.md", (p.dir,))):
+        for place in places:
+            full = os.path.join(place, name)
+            if os.path.isfile(full):
+                entries.append((name, full))
+                break
     # Stored, not deflated: deflate's bytes depend on the zlib build, and plug-ins are small text anyway.
     with zipfile.ZipFile(path, "w", zipfile.ZIP_STORED) as z:
         for rel, full in sorted(entries):

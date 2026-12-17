@@ -66,11 +66,16 @@ class Repo(unittest.TestCase):
         out_dir = os.path.join(self.tmp, "dist")
         gh_out = os.path.join(self.tmp, "gh_output")
         os.environ["GITHUB_OUTPUT"] = gh_out
+        with open(os.path.join(self.root, "LICENSE"), "w") as f:
+            f.write("the repository licence\n")
         code, _, err = self.lrp("release", "sample-v0.2.1", "--out", out_dir)
         self.assertEqual(code, 0, err)
         zpath = os.path.join(out_dir, "sample-0.2.1.zip")
         with zipfile.ZipFile(zpath) as z:
-            self.assertEqual(z.namelist(), ["sample.lrplugin/Greeting.lua", "sample.lrplugin/Info.lua"])
+            # the plug-in's files, then the licence and the readme, which travel with it
+            self.assertEqual(z.namelist(), ["sample.lrplugin/Greeting.lua", "sample.lrplugin/Info.lua",
+                                            "sample.lrplugin/LICENSE", "sample.lrplugin/README.md"])
+            self.assertEqual(z.read("sample.lrplugin/LICENSE"), b"the repository licence\n")
         with open(zpath, "rb") as f:
             digest = hashlib.sha256(f.read()).hexdigest()
         with open(zpath + ".sha256") as f:

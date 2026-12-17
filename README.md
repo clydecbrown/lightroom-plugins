@@ -43,7 +43,7 @@ A tag `<name>-v<major>.<minor>.<revision>` releases that plug-in alone:
 3. The release workflow (`.github/workflows/release.yml`) checks the tag is on `main`, runs the same checks as CI,
    and runs `lrp.py release <tag>`, which checks that the plug-in exists and that its `VERSION` and changelog section
    match the tag. It publishes a release titled "<display name> plug-in <version>" holding `<name>-<version>.zip`
-   (the plug-in as `<name>.lrplugin/`), its `.sha256`, and the changelog section as notes. Other plug-ins aren't
+   (the plug-in as `<name>.lrplugin/`, with its `LICENSE` and `README.md`), its `.sha256`, and the changelog section as notes. Other plug-ins aren't
    touched.
 
 `python3 tools/lrp.py release <tag>` builds the same files into `dist/` locally, without publishing.
