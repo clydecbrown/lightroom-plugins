@@ -6,6 +6,7 @@ return {
   LrPluginInfoUrl = "https://github.com/clydecbrown/lightroom-plugins/tree/main/plugins/ccb-synchro-scroll",
   LrForceInitPlugin = true,
   LrInitPlugin = "Init.lua",
+  LrPluginInfoProvider = "PluginInfoProvider.lua",
   LrShutdownPlugin = "Shutdown.lua",
   LrExportMenuItems = {
     { title = LOC "$$$/SynchroScroll/MenuSynch=Synch with Chromaforge...", file = "ShowFollow.lua" },

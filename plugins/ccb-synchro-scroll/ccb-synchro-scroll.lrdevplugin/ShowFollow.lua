@@ -9,6 +9,7 @@ local LrHttp = import "LrHttp"
 local LrPrefs = import "LrPrefs"
 local LrTasks = import "LrTasks"
 local LrView = import "LrView"
+local About = require "About"
 local Follow = require "Follow"
 local Prefs = require "Prefs"
 
@@ -18,18 +19,6 @@ local COLORS = {
   warn = LrColor(0.85, 0.5, 0.1), problem = LrColor(0.85, 0.2, 0.2),
 }
 local PLAIN = LrColor(0.5, 0.5, 0.5)
-
-local DOCS = "https://github.com/clydecbrown/lightroom-plugins/tree/main/plugins/ccb-synchro-scroll"
-
-local HELP = "Synchronize basic navigation across two copies of the image catalog. Compare the user interface and "
-  .. "before & after develop settings.\n\n"
-  .. "\226\128\162 Quit Lightroom\n"
-  .. "\226\128\162 Open Chromaforge, and import this catalog\n"
-  .. "\226\128\162 Open Lightroom again\n"
-  .. "\226\128\162 In Chromaforge, open Settings \226\150\184 Connections \226\150\184 External Control, and check "
-  .. "\"Allow other apps to take control\"\n"
-  .. "\226\128\162 Check the \"Synch\" option below\n"
-  .. "\226\128\162 When you are done, uncheck the synch control in both apps"
 
 LrTasks.startAsyncTask(function()
   LrFunctionContext.callWithContext("synchro-follow-window", function(context)
@@ -79,8 +68,8 @@ LrTasks.startAsyncTask(function()
       save_frame = "synchWindow",
       contents = f:column {
         bind_to_object = props, spacing = f:control_spacing(), fill_horizontal = 1,
-        f:static_text { title = HELP, width = 480, height_in_lines = 10 },
-        f:push_button { title = "Documentation", action = function() LrHttp.openUrlInBrowser(DOCS) end },
+        f:static_text { title = About.help(), width = 480, height_in_lines = 10 },
+        f:push_button { title = "Documentation", action = function() LrHttp.openUrlInBrowser(About.DOCS) end },
         f:row {
           f:checkbox { title = "Synch", value = LrView.bind("on") },
           f:popup_menu {
