@@ -1,5 +1,5 @@
--- The section shown in the Plug-in Manager when this plug-in is selected: what it does, how to set it up, whether it is
--- running, the licence and a link to the documentation.
+-- The section shown in the Plug-in Manager when this plug-in is selected: what it does, whether it is running and where
+-- to configure it, the licence and a link to the documentation.
 local LrHttp = import "LrHttp"
 local LrView = import "LrView"
 local About = require "About"
@@ -14,9 +14,9 @@ return {
         title = "Synch with Chromaforge",
         f:column {
           spacing = f:control_spacing(),
-          f:static_text { title = About.help(), width = 480, height_in_lines = 10 },
+          f:static_text { title = About.SUMMARY, width = 480, height_in_lines = 2 },
           f:static_text {
-            title = state .. " Choose Plug-in Extras \226\150\184 Synch with Chromaforge\226\128\166 to change it.",
+            title = state .. "\nOpen Plug-in Extras > Synch with Chromaforge\226\128\166 to configure the plug-in.",
             width = 480, height_in_lines = 2,
           },
           f:row {

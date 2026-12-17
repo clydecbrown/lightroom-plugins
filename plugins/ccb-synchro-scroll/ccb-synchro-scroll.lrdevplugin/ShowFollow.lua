@@ -13,6 +13,23 @@ local About = require "About"
 local Follow = require "Follow"
 local Prefs = require "Prefs"
 
+-- the setup steps, written for this window (they refer to the Synch checkbox below)
+local STEPS = {
+  "Quit Lightroom",
+  "Open Chromaforge, and import this catalog",
+  "Open Lightroom again",
+  "In Chromaforge, open Settings \226\150\184 Connections \226\150\184 External Control, and check "
+    .. "\"Allow other apps to take control\"",
+  "Check the \"Synch\" option below",
+  "When you are done, uncheck the synch control in both apps",
+}
+
+local function help()
+  local lines = { About.SUMMARY, "" }
+  for _, step in ipairs(STEPS) do lines[#lines + 1] = "\226\128\162 " .. step end
+  return table.concat(lines, "\n")
+end
+
 local ROWS = 10 -- the log: this many fixed rows, oldest at the top, newest at the bottom
 local COLORS = {
   send = LrColor(0.25, 0.45, 0.85), receive = LrColor(0.2, 0.6, 0.3), info = LrColor(0.5, 0.5, 0.5),
@@ -68,7 +85,7 @@ LrTasks.startAsyncTask(function()
       save_frame = "synchWindow",
       contents = f:column {
         bind_to_object = props, spacing = f:control_spacing(), fill_horizontal = 1,
-        f:static_text { title = About.help(), width = 480, height_in_lines = 10 },
+        f:static_text { title = help(), width = 480, height_in_lines = 10 },
         f:push_button { title = "Documentation", action = function() LrHttp.openUrlInBrowser(About.DOCS) end },
         f:row {
           f:checkbox { title = "Synch", value = LrView.bind("on") },
