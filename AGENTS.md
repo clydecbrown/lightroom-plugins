@@ -7,8 +7,9 @@ and releases (`docs/development.md`, `docs/releasing.md`) and how to add a plug-
 ## Start here
 
 - **The host's contract is Adobe's Lightroom Classic SDK** (API reference and programmer's guide) for the
-  `LrSdkVersion` a plug-in declares: 15.3, with `LrSdkMinimumVersion` 15.0. The API reference gives each call's
-  "First supported in version", and one newer than 15.0 needs a check of `LrApplication.versionTable()` before
+  `LrSdkVersion` a plug-in declares: 15.3, with a `LrSdkMinimumVersion` that is the newest "First supported in" of any
+  call it makes (15.0 unless the plug-in needs less). The API reference gives each call's
+  "First supported in version", and one newer than the plug-in's minimum needs a check of `LrApplication.versionTable()` before
   use, with a fallback or a message. In SDK 15.3 that's `catalog:getPhotosAvailableForEditing`,
   `catalog:pasteSettings`, `photo:isAvailableForEditing`, `photo:needsUpdateAISettings` and
   `LrDevelopController.setEnhance`.

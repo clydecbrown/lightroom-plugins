@@ -13,6 +13,7 @@
   received). The window remembers its position.
 - Catalog check: on each connection the plug-in counts how many of the catalog's photos Chromaforge's import index
   knows. Below 90% it doesn't sync and says so on every retry.
+- Runs on Lightroom Classic 6 or later (the SDK's minimum for the calls it uses). Only tested on current versions.
 - Plug-in Manager panel: the logo, what it does, whether Synch is on and where to configure it, the licence and a documentation button.
   The release zip now carries `LICENSE` and `README.md`.
 - Echo and ordering logic (`Sync`), with tests; a side that can't apply part of a snapshot keeps the difference instead of

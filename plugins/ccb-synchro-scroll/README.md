@@ -2,20 +2,18 @@
 
 <img src="https://raw.githubusercontent.com/clydecbrown/lightroom-plugins/main/plugins/ccb-synchro-scroll/ccb-synchro-scroll.lrdevplugin/logo.png" alt="ccb Synchro Scroll logo" width="128" height="128">
 
-Keeps Lightroom Classic (LrC) and Chromaforge on the same photos. Select a photo,
+Keeps [Lightroom Classic](https://www.adobe.com/products/photoshop-lightroom-classic.html) (LrC)
+and [Chromaforge](https://emmertex.github.io/chromaforge/) catalogs aligned on the same photos. Select a photo,
 switch module, or open a folder or collection in one app, and the other follows. Use it to compare the two apps' user
 interfaces and before-and-after develop settings side by side.
 
-Chromaforge needs a copy of your catalog, imported from the same Lightroom catalog. macOS only. Not released yet.
+Chromaforge needs a copy of your catalog, imported from the same Lightroom catalog. macOS only. Needs Lightroom Classic 6 or later; tested on current versions.
 
 ## Using it
 
-1. Quit Lightroom. Open Chromaforge and import this catalog. Open Lightroom again.
-2. In Chromaforge, open **Settings ▸ Connections ▸ External Control** and turn on the setting that lets other apps
-   control it. You don't type a port or a password: the plug-in finds them itself.
-3. In LrC, add `ccb-synchro-scroll.lrdevplugin` in the Plug-in Manager (File ▸ Plug-in Manager ▸ Add), then choose
-   **Plug-in Extras ▸ Synch with Chromaforge…** and check **Synch**. The setting is remembered and resumes when LrC
-   starts; closing the window leaves it running.
+1. Quit Lightroom. Open Chromaforge and import the photo catalog. Open Lightroom again.
+2. In Chromaforge, open **Settings ▸ Connections ▸ External Control** and turn on the setting that lets other apps control it.
+3. In LrC, add `ccb-synchro-scroll.lrdevplugin` in the Plug-in Manager (File ▸ Plug-in Manager ▸ Add), then choose **Plug-in Extras ▸ Synch with Chromaforge…** and check **Synch**. The setting is remembered and resumes when LrC starts; closing the window leaves it running.
 4. When you are done, uncheck **Synch**.
 
 **Direction** is *Both directions* (default), *Chromaforge leads Lightroom* or *Lightroom leads Chromaforge*.

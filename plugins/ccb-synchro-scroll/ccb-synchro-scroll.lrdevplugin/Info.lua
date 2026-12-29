@@ -1,6 +1,6 @@
 return {
   LrSdkVersion = 15.3,
-  LrSdkMinimumVersion = 15.0,
+  LrSdkMinimumVersion = 6.0,
   LrToolkitIdentifier = "io.github.clydecbrown.lightroom.ccb-synchro-scroll",
   LrPluginName = LOC "$$$/SynchroScroll/PluginName=ccb Synchro Scroll",
   LrPluginInfoUrl = "https://github.com/clydecbrown/lightroom-plugins/tree/main/plugins/ccb-synchro-scroll",
