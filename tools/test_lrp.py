@@ -86,7 +86,7 @@ class Repo(unittest.TestCase):
         self.assertNotIn("First release", notes)
         self.assertNotIn("example.invalid", notes)
         with open(gh_out) as f:
-            self.assertEqual(f.read(), "file=sample-0.2.1.zip\ntitle=Sample plug-in 0.2.1\n")
+            self.assertEqual(f.read(), "file=sample-0.2.1.zip\ntitle=ccb Sample 0.2.1\n")
 
     def test_zip_is_reproducible_and_skips_dotfiles(self):
         a = os.path.join(self.tmp, "a")

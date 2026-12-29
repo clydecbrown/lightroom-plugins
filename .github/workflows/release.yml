@@ -1,7 +1,7 @@
 # A tag `<plug-in>-v<version>` (e.g. ccb-rename-v0.1.0) releases that plug-in alone. The tagged commit must be on main
 # and passes the same checks as CI before anything is built. `lrp.py release` checks that plugins/<plug-in> exists
 # and that its Info.lua VERSION and CHANGELOG.md section match the tag, then builds <plug-in>-<version>.zip (the
-# plug-in as <plug-in>.lrplugin/), its .sha256 and the notes. The release is titled "<display name> plug-in
+# plug-in as <plug-in>.lrplugin/), its .sha256 and the notes. The release is titled "<display name>
 # <version>". Other plug-ins aren't touched.
 name: Release
 

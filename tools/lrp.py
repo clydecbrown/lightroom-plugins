@@ -305,8 +305,7 @@ def release(root, tag, out):
         f.write(f"{digest}  {zname}\n")
     with open(os.path.join(out, "notes.md"), "w", encoding="utf-8") as f:
         f.write(notes + "\n")
-    display = p.display_name()[len(DISPLAY_PREFIX):] if p.display_name().startswith(DISPLAY_PREFIX) else p.name
-    title = f"{display} plug-in {version}"
+    title = f"{p.display_name()} {version}"
     result = {"tag": tag, "name": p.name, "version": version, "file": zname, "sha256": digest, "title": title}
     with open(os.path.join(out, "release.json"), "w") as f:
         json.dump(result, f, indent=2)
