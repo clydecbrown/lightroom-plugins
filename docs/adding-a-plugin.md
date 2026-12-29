@@ -31,7 +31,7 @@ the plug-in does: `ccb Rename by capture time`. It marks our plug-ins in the men
 
 - `tests/<something>_test.lua`, run by `lrp.py check` under Lua 5.1 with `tools/lua/lrtest.lua` (see its header).
 
-- `README.md`: what it does, a **`## What it changes`** section (what it reads, what it writes to the catalog, files,
+- `README.md`: what it does, a **`## What the plug-in changes`** section (what it reads, what it writes to the catalog, files,
   or other programs, and anything it deletes: LrC grants a plug-in everything, so the user decides from this), how to
   install it, and a link to its own releases,
   `https://github.com/clydecbrown/lightroom-plugins/releases?q=<name>-v&expanded=true`.

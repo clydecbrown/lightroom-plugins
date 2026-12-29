@@ -2,6 +2,6 @@
 
 A fixture for `tools/test_lrp.py`.
 
-## What it changes
+## What the plug-in changes
 
 Nothing.

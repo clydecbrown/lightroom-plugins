@@ -146,8 +146,8 @@ class Repo(unittest.TestCase):
         self.assertFails(["check"], r"whole numbers")
 
     def test_readme_needs_what_it_changes(self):
-        self.edit("README.md", "## What it changes", "## Notes")
-        self.assertFails(["check"], r"What it changes")
+        self.edit("README.md", "## What the plug-in changes", "## Notes")
+        self.assertFails(["check"], r"What the plug-in changes")
 
     def test_info_lua_error(self):
         self.edit("sample.lrdevplugin/Info.lua", "return {", "return {{")
