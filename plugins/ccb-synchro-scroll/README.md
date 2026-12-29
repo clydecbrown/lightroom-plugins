@@ -14,7 +14,7 @@ Requires Lightroom Classic 6 or later; tested on recent versions. For macOS only
 ## Installing
 
 Download the zip from the
-[Releases page](https://github.com/clydecbrown/lightroom-plugins/releases?q=ccb-synchro-scroll-v&expanded=true), unzip it, move the `.lrplugin` file
+[Releases page](https://github.com/clydecbrown/lightroom-plugins/releases?q=ccb-synchro-scroll&expanded=true), unzip it, move the `.lrplugin` file
 somewhere permanent, and add it in LrC's **File ▸ Plug-in Manager ▸ Add**. To update, replace the file and click
 **Reload Plug-in** (or restart LrC).
 
@@ -58,5 +58,5 @@ The selection and active photo, the module, the source (all photographs, a folde
 
 ## More
 
-- Releases: https://github.com/clydecbrown/lightroom-plugins/releases?q=ccb-synchro-scroll-v&expanded=true
+- Releases: https://github.com/clydecbrown/lightroom-plugins/releases?q=ccb-synchro-scroll&expanded=true
 - How it works, for developers: https://github.com/clydecbrown/lightroom-plugins/blob/main/docs/ccb-synchro-scroll.md
