@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-28
+
 - Synch with Chromaforge: selection, module, source (all photographs, folder, collection) and view (from Chromaforge) kept in
   step in both directions, with a direction setting (both, follow, lead).
 - Self-managing: the plug-in finds Chromaforge's control port and token itself, starts and supervises its own relay
