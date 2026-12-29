@@ -36,7 +36,7 @@ the plug-in does: `ccb Rename by capture time`. It marks our plug-ins in the men
   install it, and a link to its own releases,
   `https://github.com/clydecbrown/lightroom-plugins/releases?q=<name>-v&expanded=true`.
 
-- `CHANGELOG.md` with an `## [Unreleased]` section that each PR adds to, and a `## [x.y.z] - YYYY-MM-DD` section per
+- `CHANGELOG.md` with an `## [Unreleased]` section that each change adds to, and a `## [x.y.z] - YYYY-MM-DD` section per
   release; the release notes are that section.
 
 - An entry in `.github/ISSUE_TEMPLATE/*.yml` (the plug-in dropdown) and a label named `<name>`.
