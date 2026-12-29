@@ -12,16 +12,20 @@ return {
     return {
       {
         title = "Synch with Chromaforge",
-        f:column {
+        f:row {
           spacing = f:control_spacing(),
-          f:static_text { title = About.SUMMARY, width = 480, height_in_lines = 2 },
-          f:static_text {
-            title = state .. "\nOpen Plug-in Extras > Synch with Chromaforge\226\128\166 to configure the plug-in.",
-            width = 480, height_in_lines = 2,
-          },
-          f:row {
-            f:push_button { title = "Documentation", action = function() LrHttp.openUrlInBrowser(About.DOCS) end },
-            f:static_text { title = "Free software, GPL-3.0-or-later" },
+          f:picture { value = _PLUGIN:resourceId("logo.png"), width = 128, height = 128 },
+          f:column {
+            spacing = f:control_spacing(),
+            f:static_text { title = About.SUMMARY, width = 480, height_in_lines = 2 },
+            f:static_text {
+              title = state .. "\nOpen Plug-in Extras > Synch with Chromaforge\226\128\166 to configure the plug-in.",
+              width = 480, height_in_lines = 2,
+            },
+            f:row {
+              f:push_button { title = "Documentation", action = function() LrHttp.openUrlInBrowser(About.DOCS) end },
+              f:static_text { title = "Free software, GPL-3.0-or-later" },
+            },
           },
         },
       },
