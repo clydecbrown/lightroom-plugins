@@ -1,5 +1,7 @@
 # ccb Synchro Scroll
 
+<img src="https://raw.githubusercontent.com/clydecbrown/lightroom-plugins/main/plugins/ccb-synchro-scroll/ccb-synchro-scroll.lrdevplugin/logo.png" alt="ccb Synchro Scroll logo" width="128" height="128">
+
 Keeps Lightroom Classic (LrC) and Chromaforge on the same photos. Select a photo,
 switch module, or open a folder or collection in one app, and the other follows. Use it to compare the two apps' user
 interfaces and before-and-after develop settings side by side.
