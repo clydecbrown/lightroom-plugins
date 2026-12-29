@@ -187,8 +187,8 @@ def check_layout(p):
     if not i.get("LrSdkVersion"):
         errors.append("Info.lua has no LrSdkVersion")
     with open(os.path.join(p.dir, "README.md"), encoding="utf-8") as f:
-        if not re.search(r"^## What it changes", f.read(), re.M | re.I):
-            errors.append("README.md needs a `## What it changes` section (what it reads and writes)")
+        if not re.search(r"^## What the plug-in changes", f.read(), re.M | re.I):
+            errors.append("README.md needs a `## What the plug-in changes` section (what it reads and writes)")
     for base, _, files in os.walk(p.src):
         for f in files:
             if f == ".DS_Store":

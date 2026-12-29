@@ -23,17 +23,17 @@ somewhere permanent, and add it in LrC's **File ▸ Plug-in Manager ▸ Add**. T
 - Quit Lightroom. Open Chromaforge and import your photo catalog. Open Lightroom again.
 - In Chromaforge, open **Settings ▸ Connections ▸ External Control** and turn on the setting that lets other apps control it.
 
-  - <details>
+  <details>
    <summary>Screenshot</summary>
    <img src="https://raw.githubusercontent.com/clydecbrown/lightroom-plugins/main/plugins/ccb-synchro-scroll/images/chromaforge_settings.jpg" alt="Chromaforge Settings, Connections: External Control with Allow other apps to take control checked" width="340">
-</details>
+  </details>
 
 - In LrC, choose **Plug-in Extras ▸ Synch with Chromaforge…** and check **Synch**. The setting is remembered and resumes when LrC starts; closing the window leaves it running.
 
-  - <details>
+  <details>
    <summary>Screenshot</summary>
    <img src="https://raw.githubusercontent.com/clydecbrown/lightroom-plugins/main/plugins/ccb-synchro-scroll/images/lightroom_settings.jpg" alt="The Synch with Chromaforge window with Synch checked and a short log" width="360">
-</details>
+  </details>
 
 - When you are done, uncheck **Synch**.
 
