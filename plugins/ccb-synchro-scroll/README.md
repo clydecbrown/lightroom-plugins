@@ -20,41 +20,46 @@ somewhere permanent, and add it in LrC's **File ▸ Plug-in Manager ▸ Add**. T
 
 ## Using it
 
-1. Quit Lightroom. Open Chromaforge and import your photo catalog. Open Lightroom again.
-2. In Chromaforge, open **Settings ▸ Connections ▸ External Control** and turn on the setting that lets other apps control it.
+- Quit Lightroom. Open Chromaforge and import your photo catalog. Open Lightroom again.
+- In Chromaforge, open **Settings ▸ Connections ▸ External Control** and turn on the setting that lets other apps control it.
 
+  - <details>
+   <summary>Screenshot</summary>
    <img src="https://raw.githubusercontent.com/clydecbrown/lightroom-plugins/main/plugins/ccb-synchro-scroll/images/chromaforge_settings.jpg" alt="Chromaforge Settings, Connections: External Control with Allow other apps to take control checked" width="340">
+</details>
 
-3. In LrC, choose **Plug-in Extras ▸ Synch with Chromaforge…** and check **Synch**. The setting is remembered and resumes when LrC starts; closing the window leaves it running.
+- In LrC, choose **Plug-in Extras ▸ Synch with Chromaforge…** and check **Synch**. The setting is remembered and resumes when LrC starts; closing the window leaves it running.
 
+  - <details>
+   <summary>Screenshot</summary>
    <img src="https://raw.githubusercontent.com/clydecbrown/lightroom-plugins/main/plugins/ccb-synchro-scroll/images/lightroom_settings.jpg" alt="The Synch with Chromaforge window with Synch checked and a short log" width="360">
+</details>
 
-4. When you are done, uncheck **Synch**.
+- When you are done, uncheck **Synch**.
 
 The window shows the last ten things sent and received, and tells you when Chromaforge can't be reached or when the
 catalogs don't match (Chromaforge's library must know at least 90% of the Lightroom catalog's photos). If Chromaforge quits,
 restarts or opens another library, the plug-in reconnects on its own.
 
+## What is kept in sync
+
+The selection and active photo, the module, the source (all photographs, a folder or a collection) and the view
+(loupe or grid, from Chromaforge to LrC only).
+
 ## Limits
 
-- "z" (zoom) toggle doesn't work.
-- The "g" (grid view) and "e" (loupe view) toggles don't work. Use `⌘ ⌥ 1` and `⌘ ⌥ 2` to work around this.
+- The `z` (zoom) toggle doesn't work.
+- The `g` (grid view) and `e` (loupe view) toggles don't work. Use `⌘ ⌥ 1` and `⌘ ⌥ 2` to work around this.
 - Develop tools do not sync.
 - Book, Print and Web modules do not sync.
 - Folder and All Photographs changes sync while LrC is in Library; in Develop only collection changes do.
 - macOS only.
 
-## What is kept in step
-
-The selection and active photo, the module, the source (all photographs, a folder or a collection) and the view
-(loupe or grid, from Chromaforge to LrC only).
-
-## What it changes
+## What the plug-in changes
 
 - **Catalog:** Nothing is written to the photos. By changing selections and sources, it changes the state of each catalog.
-- **Files:** a log at `~/Library/Logs/Adobe/Lightroom/LrClassicLogs/SynchroScroll.log`; a small scratch file in the system temp folder; plug-in settings.
-- **Other programs:** listens on localhost ports 19491 and 19492, and runs a small helper script (`relay.sh`, using `nc`) that connects them to Chromaforge's control port on 127.0.0.1 only. It stops the helper when you switch off or quit LrC. While Cf's External Control setting is on, any program of yours that can read Cf's settings folder can control Cf; that is Chromaforge's setting, not this plug-in's.
-- **Deletes nothing.**
+- **Files:** a log at `~/Library/Logs/Adobe/Lightroom/LrClassicLogs/SynchroScroll.log`; a small scratch file in the system temp folder.
+- **Other programs:** listens on localhost ports 19491 and 19492, and runs a small helper script (`relay.sh`, using `nc`) that connects them to Chromaforge's control port on 127.0.0.1 only. It stops the helper when you switch off or quit LrC. While Cf's External Control setting is on, any program of yours that can read Cf's settings folder can control Cf.
 
 ## More
 
