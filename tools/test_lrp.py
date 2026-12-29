@@ -201,5 +201,22 @@ class Repo(unittest.TestCase):
         finally:
             os.environ.pop("LUAC51", None)
 
+class ReleaseNotes(unittest.TestCase):
+    def test_wrapped_list_items_become_one_line(self):
+        body = ("- First item that is\n  wrapped over\n  three lines.\n"
+                "- Second item.\n"
+                "  - nested item that\n    wraps too.\n"
+                "1. Numbered that\n   wraps.\n"
+                "\nA paragraph that\nstays as written.\n"
+                "\n```\n- code\n  stays\n```")
+        self.assertEqual(lrp.unwrap_list_items(body),
+                         "- First item that is wrapped over three lines.\n"
+                         "- Second item.\n"
+                         "  - nested item that wraps too.\n"
+                         "1. Numbered that wraps.\n"
+                         "\nA paragraph that\nstays as written.\n"
+                         "\n```\n- code\n  stays\n```")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

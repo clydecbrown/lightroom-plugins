@@ -63,6 +63,33 @@ def missing(what, hint):
 # --- plug-ins ------------------------------------------------------------------------------------
 
 
+ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s")
+
+
+def unwrap_list_items(text):
+    """Join the lines of each bulleted or numbered item into one: a release page shows a hard line break inside an
+    item as a break, so the changelog's wrapped lines would come out ragged. Paragraphs and fenced code stay as written."""
+    out = []
+    fenced = False
+    item = False  # the last line written belongs to a list item that a following line could continue
+    for line in text.split("\n"):
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+            item = False
+            out.append(line)
+        elif fenced:
+            out.append(line)
+        elif ITEM.match(line):
+            item = True
+            out.append(line)
+        elif item and line.strip():
+            out[-1] = out[-1].rstrip() + " " + line.strip()
+        else:
+            item = False
+            out.append(line)
+    return "\n".join(out)
+
+
 class Plugin:
     def __init__(self, root, name):
         self.root, self.name = root, name
@@ -115,7 +142,7 @@ class Plugin:
                 body = re.split(r"^\[[^\]]+\]:\s", body, flags=re.M)[0].strip()  # drop trailing link refs
                 if not body:
                     raise Fail(f"{self.name}: CHANGELOG.md section [{version}] is empty")
-                return body
+                return unwrap_list_items(body)
         raise Fail(f"{self.name}: CHANGELOG.md has no `## [{version}] - YYYY-MM-DD` section")
 
     def lua_files(self, *dirs):
