@@ -4,7 +4,7 @@
 
 | Plug-in | What it does |
 | --- | --- |
-| [ccb Synchro Scroll](plugins/ccb-synchro-scroll) | Run a Lightroom Classic and a Chromaforge catalog side-by-side. They stay in synch so that you can compare the two products. |
+| [ccb Synchro Scroll](plugins/ccb-synchro-scroll) | Run a Lightroom Classic catalog and a Chromaforge catalog and a LightCraft catalog side-by-side. They stay in synch so that you can compare the products. |
 
 ## Installing
 
