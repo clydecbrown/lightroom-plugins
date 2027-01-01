@@ -2,11 +2,14 @@
 
 ## [Unreleased]
 
-- LightCraft support: the plug-in connects to LightCraft started with `--control 7980`, alone or alongside
-  Chromaforge. With both running, LrC sits in the middle and all three follow each other.
-  LightCraft's views and panels stand in for LrC's Library, Develop and Map modules.
-- The menu item is now **Synch with Chromaforge or LightCraft…**.
-- A collection that an import index lists under two keys is now always matched by its catalog path.
+## [0.2.0] - 2026-12-31
+
+- LightCraft support: the plug-in connects to LightCraft started with `--control 7980`. LightCraft's views and panels
+  stand in for LrC's Library, Develop and Map modules.
+- Chromaforge and LightCraft can run at the same time: LrC sits in the middle and all three follow each other.
+- The menu item is now **Synch with Chromaforge or LightCraft…**, and the window's log names the app on each line.
+- The plug-in now uses localhost ports 19491 to 19494.
+- Switching between grid and loupe in Chromaforge now reaches LrC.
 
 ## [0.1.0] - 2026-12-28
 
