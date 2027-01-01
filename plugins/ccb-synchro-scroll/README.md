@@ -51,7 +51,8 @@ Import your Lightroom catalog into LightCraft, then quit it and start it with it
 open -a LightCraft --args --control 7980
 ```
 
-Check **Synch** in LrC as above. LightCraft is used when no Chromaforge with External Control is found.
+Check **Synch** in LrC as above. Chromaforge and LightCraft can run at the same time: LrC sits in the middle, so a
+change in any of the three reaches the other two. With **Lightroom follows**, both apps drive LrC but not each other.
 
 **While LightCraft runs like this, its control port asks for no sign-in: any program on your Mac can control it,
 including changing your library.** Quit LightCraft when you are done.
@@ -85,7 +86,7 @@ The selection and active photo, the module, the source (all photographs, a folde
 
 - **Catalog:** Nothing is written to the photos. By changing selections and sources, it changes the state of each catalog.
 - **Files:** a log at `~/Library/Logs/Adobe/Lightroom/LrClassicLogs/SynchroScroll.log`; a small scratch file in the system temp folder.
-- **Other programs:** listens on localhost ports 19491 and 19492, and runs a small helper script (`relay.sh`, using `nc`) that connects them to Chromaforge's control port on 127.0.0.1 only. It stops the helper when you switch off or quit LrC. While Cf's External Control setting is on, any program of yours that can read Cf's settings folder can control Cf.
+- **Other programs:** listens on localhost ports 19491 to 19494, and runs a small helper script (`relay.sh`, using `nc`) that connects them to Chromaforge's and LightCraft's control ports on 127.0.0.1 only. It stops the helper when you switch off or quit LrC. While Cf's External Control setting is on, any program of yours that can read Cf's settings folder can control Cf.
 
 ## More
 

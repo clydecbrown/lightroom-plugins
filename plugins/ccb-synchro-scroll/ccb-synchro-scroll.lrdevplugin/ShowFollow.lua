@@ -16,11 +16,11 @@ local Prefs = require "Prefs"
 -- the setup steps, written for this window (they refer to the Synch checkbox below)
 local STEPS = {
   "Quit Lightroom",
-  "Open Chromaforge or LightCraft, and import this catalog",
+  "Open Chromaforge, LightCraft or both, and import this catalog in each",
   "Open Lightroom again",
   "In Chromaforge, open Settings \226\150\184 Connections \226\150\184 External Control, and check "
     .. "\"Allow other apps to take control\"",
-  "Or start LightCraft with --control 7980 (see Documentation)",
+  "For LightCraft, start it with --control 7980 (see Documentation)",
   "Check the \"Synch\" option below",
   "When you are done, uncheck Synch, and turn off external control or quit LightCraft",
 }
@@ -93,7 +93,7 @@ LrTasks.startAsyncTask(function()
           f:popup_menu {
             value = LrView.bind("direction"),
             items = {
-              { title = "Both directions", value = "both" },
+              { title = "All directions", value = "both" },
               { title = "Lightroom leads", value = "lead" },
               { title = "Lightroom follows", value = "follow" },
             },

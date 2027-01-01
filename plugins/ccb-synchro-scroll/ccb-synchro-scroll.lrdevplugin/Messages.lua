@@ -38,7 +38,7 @@ function M.brief(s)
 end
 
 function M.new(cap)
-  return setmetatable({ cap = cap or 100, items = {}, explained = false, last_problem = nil }, M)
+  return setmetatable({ cap = cap or 100, items = {}, explained = {}, missing = {}, last_problem = {} }, M)
 end
 
 function M:lines()
@@ -55,7 +55,7 @@ function M:rows()
 end
 
 function M:clear()
-  self.items, self.explained, self.last_problem, self.app = {}, false, nil, nil
+  self.items, self.explained, self.missing, self.last_problem, self.app = {}, {}, {}, {}, nil
 end
 
 function M:add(stamp, text, kind)
@@ -64,7 +64,7 @@ function M:add(stamp, text, kind)
 end
 
 local function moved(arrow, word, f)
-  local text = arrow .. " " .. word .. ": " .. tostring(f.what or "?")
+  local text = arrow .. " " .. (f.app or word) .. ": " .. tostring(f.what or "?")
   if type(f.mismatch) == "string" and f.mismatch ~= "" then
     text = text .. " (not fully applied: " .. f.mismatch .. ")"
   end
@@ -75,22 +75,27 @@ end
 local function describe(self, ev, f)
   if ev == "applied-cf" then return moved(OUT, "send", f), "send" end
   if ev == "applied-lrc" then return moved(IN, "receive", f), "receive" end
-  local app = self.app or "Chromaforge"
+  local app = f.app or self.app or "Chromaforge"
+  local who = f.app or "" -- repeats and explanations are tracked for each app
   if ev == "connected" then
-    self.app = f.app
+    self.app, self.missing[who] = f.app, nil
     return "Connected to " .. tostring(f.app), "info"
   end
   if ev == "link-down" then
-    self.explained = true
+    self.explained[who] = true
     return "Connection to " .. app .. " closed", "warn"
   end
   if ev == "cf-not-found" then
-    self.explained = true
+    self.explained[who] = true
+    -- said once until it connects: the search goes on every few seconds
+    if f.app and self.missing[who] then return nil end
+    self.missing[who] = true
+    if f.app then return f.app .. " not found", "info" end
     return "Not found: is Chromaforge (External Control on) or LightCraft (--control) running?", "warn"
   end
   if ev == "relay-exit" then
-    if self.explained then
-      self.explained = false
+    if self.explained[who] then
+      self.explained[who] = nil
       return nil
     end
     return "Connection to " .. app .. " closed", "warn"
@@ -103,15 +108,18 @@ local function describe(self, ev, f)
   end
   if ev == "mapping-loaded" then
     if f.total then
-      return string.format("Catalogs match (%s of %s photos)", tostring(f.matched), tostring(f.total)), "info"
+      local with = f.app and " with " .. f.app or ""
+      return string.format("Catalogs match%s (%s of %s photos)", with, tostring(f.matched), tostring(f.total)), "info"
     end
     return "Catalogs match", "info"
   end
   if ev == "library-changed" then return app .. " opened another library", "info" end
-  if ev == "status" and type(f.text) == "string" and f.text:find("^Chromaforge refused") then return f.text, "warn" end
+  if ev == "status" and type(f.text) == "string" and f.text:find("Chromaforge refused", 1, true) then
+    return "Chromaforge refused the control token", "warn"
+  end
   if ev == "cf-read-failed" or ev == "tick-error" or ev == "socket-error" or ev == "crashed" or ev == "no-token" then
     local why = f.err or f.why
-    return "Problem: " .. (why and tostring(why) or ev), "problem"
+    return "Problem" .. (f.app and " (" .. f.app .. ")" or "") .. ": " .. (why and tostring(why) or ev), "problem"
   end
   return nil
 end
@@ -119,11 +127,12 @@ end
 function M:event(ev, fields, stamp)
   local text, kind = describe(self, ev, fields or {})
   if not text then return end
+  local who = fields and fields.app or ""
   if kind == "problem" then
-    if text == self.last_problem then return end
-    self.last_problem = text
+    if text == self.last_problem[who] then return end
+    self.last_problem[who] = text
   else
-    self.last_problem = nil
+    self.last_problem[who] = nil
   end
   self:add(stamp or "", text, kind)
 end

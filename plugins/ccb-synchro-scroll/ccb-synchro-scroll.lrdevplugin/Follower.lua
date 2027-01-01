@@ -45,6 +45,7 @@ function M:reset()
   self.ready, self.seeded, self.problem, self.mapping, self.retry_at = false, false, nil, nil, -math.huge
   self.library, self.recheck_at = nil, math.huge
   self.lrc_uuids, self.cf_module = nil, nil
+  self.seen_view, self.view_changed = nil, nil -- grid or loupe as last seen in the other app
   self.sl = Sync.new { origin = "lrc", quiet = self.quiet, clock = self.clock, epoch = self.epoch }
   self.sc = Sync.new { origin = "cf", quiet = self.quiet, clock = self.clock, epoch = self.epoch }
   self.stats = {
@@ -200,13 +201,9 @@ local function note_mismatch(fields, wanted, actual, diff)
   fields.want, fields.got = describe(wanted), describe(actual)
 end
 
-function M:apply_cf(state, current, ctx)
-  local a0 = self.clock()
-  self.sc:applied(state)
-  if state.source and state.source.kind == "folder" then
-    self.real:prime(folder_paths(self.cf.execute("library.folders"), {}))
-  end
-  local client = {
+-- The other app as CfApply expects it.
+function M:client()
+  return {
     execute = function(_, command, params, cb)
       local r, e = self.cf.execute(command, params)
       cb(r, e)
@@ -216,11 +213,35 @@ function M:apply_cf(state, current, ctx)
       cb(r, e)
     end,
   }
+end
+
+-- Shows grid or loupe in the other app without going through LrC, which can't report which of the two it shows.
+function M:show_view(view)
+  if not self.ready or self.direction == "follow" then return end
+  local current = self:read_cf()
+  if not current or current.module ~= "library" or not current.view or current.view == view then return end
+  local state = { module = "library", view = view, selected = {} }
+  CfApply.run(self:client(), self.mapping, state, { current = current }, function() end)
+  local actual = self:read_cf()
+  if actual then
+    self.sc:applied(actual)
+    self.seen_view = actual.view or self.seen_view
+  end
+end
+
+function M:apply_cf(state, current, ctx)
+  local a0 = self.clock()
+  self.sc:applied(state)
+  if state.source and state.source.kind == "folder" then
+    self.real:prime(folder_paths(self.cf.execute("library.folders"), {}))
+  end
   local result
-  CfApply.run(client, self.mapping, state, { realpath = self:realfn(), current = current }, function(r) result = r end)
+  CfApply.run(self:client(), self.mapping, state, { realpath = self:realfn(), current = current },
+    function(r) result = r end)
   local cmd_ms = ms(self.clock() - a0)
   local actual = self:read_cf()
   self.sc:applied(actual or state)
+  if actual then self.seen_view = actual.view or self.seen_view end
   self.stats.to_cf = self.stats.to_cf + 1
   local diff = actual and applied_diff(state, actual) or {}
   if #diff > 0 then self.stats.mismatches = self.stats.mismatches + 1 end
@@ -297,6 +318,19 @@ function M:tick(wake)
     local state = self.sl:remote(to_lrc)
     if state then self:apply_lrc(state, ctx) end
   end
+  if not applied_cf then self:check_view(cf_state, lrc_state) end
+end
+
+-- LrC can't report grid or loupe, so a change between them doesn't show as a difference from LrC's state. It is
+-- noticed in the other app instead, applied to LrC, and left in `view_changed` for the Hub to pass on.
+function M:check_view(cf_state, lrc_state)
+  local view, before = cf_state.view, self.seen_view
+  if not view then return end
+  self.seen_view = view
+  if not before or before == view or self.direction == "lead" then return end
+  if lrc_state.module ~= "library" and not (self.settle and self.settle.state.module == "library") then return end
+  self.lrc.apply { module = "library", view = view, selected = {} }
+  self.view_changed = view
 end
 
 return M

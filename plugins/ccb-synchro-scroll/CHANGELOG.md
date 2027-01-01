@@ -2,7 +2,8 @@
 
 ## [Unreleased]
 
-- LightCraft support: with no Chromaforge running, the plug-in connects to LightCraft started with `--control 7980`.
+- LightCraft support: the plug-in connects to LightCraft started with `--control 7980`, alone or alongside
+  Chromaforge. With both running, LrC sits in the middle and all three follow each other.
   LightCraft's views and panels stand in for LrC's Library, Develop and Map modules.
 - The menu item is now **Synch with Chromaforge or LightCraft…**.
 - A collection that an import index lists under two keys is now always matched by its catalog path.

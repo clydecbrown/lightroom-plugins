@@ -4,7 +4,7 @@ Notes for people working on the plug-in. Its README (`plugins/ccb-synchro-scroll
 
 ## Connection
 
-LrC's plug-in SDK can only *listen* on localhost, so the plug-in binds two sockets (ports 19491 and 19492) and starts
+LrC's plug-in SDK can only *listen* on localhost, so for each app the plug-in binds two sockets (ports 19491 and 19492) and starts
 `relay.sh`, three `nc` processes joined by two FIFOs, which connects them to Chromaforge's control port. The relay proves
 itself with a random per-run token before the plug-in sends anything. It exits when any end closes, so switching off,
 reloading the plug-in, quitting or force-quitting LrC leaves no process behind.
@@ -17,6 +17,13 @@ Chromaforge's control port and token are found from its `control-token-<port>` f
 request to skip the leftover file of a crashed run. For development, a file
 `~/Library/Caches/synchro-scroll/follow.json` containing `{"cfgDir": "<folder>"}` points discovery at another settings
 folder.
+
+## Two apps at once
+
+Each app has its own link (Chromaforge: ports 19491 and 19492; LightCraft: 19493 and 19494), relay, client and
+`Follower`. LrC is in the middle: a change from one app is applied to LrC, and the other app's Follower sees LrC change
+and passes it on. `Hub.lua` runs only the applying Follower while LrC settles, and hands grid or loupe straight across,
+since LrC can't report which it shows.
 
 ## Matching photos
 

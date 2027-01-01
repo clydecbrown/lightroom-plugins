@@ -1,0 +1,57 @@
+-- Keeps LrC in step with several apps at once, with LrC in the middle. Each app has its own Follower. A change in one
+-- app is applied to LrC; the other Followers then see LrC change and pass it on. Plain Lua 5.1.
+--
+--   local hub = Hub.new({ { follower = f, up = fn -> bool }, ... }, { protect = pcall, on_error = fn(err) })
+--   hub:tick(wake)    one pass over the apps that are up
+--
+-- While LrC settles after one app's change, only that app's Follower runs: another one would pass on a half-applied
+-- state. LrC can't report grid or loupe, so a view that came from one app is handed to the others directly.
+local M = {}
+M.__index = M
+
+function M.new(peers, o)
+  o = o or {}
+  return setmetatable({ peers = peers, protect = o.protect or pcall, on_error = o.on_error or error }, M)
+end
+
+-- Whether a link meant for `want` has reached some other app: its sign-in answered as another one, or LightCraft's
+-- link, which needs no token, was asked for one.
+function M.wrong_app(want, state, app)
+  if state == "ready" then return app ~= want end
+  return state == "refused" and want == "LightCraft"
+end
+
+local function run(self, fn)
+  local ok, err = self.protect(fn)
+  if not ok then self.on_error(err) end
+end
+
+local function tick(self, peer, wake)
+  local f = peer.follower
+  run(self, function() f:tick(wake) end)
+  if f.view_changed then
+    self.view, f.view_changed = { from = peer, view = f.view_changed }, nil
+  end
+end
+
+function M:tick(wake)
+  for _, peer in ipairs(self.peers) do
+    if peer.follower.settle and peer.up() then return tick(self, peer, wake) end
+  end
+  for _, peer in ipairs(self.peers) do
+    if peer.up() then
+      tick(self, peer, wake)
+      if peer.follower.settle then return end
+    end
+  end
+  local v = self.view
+  if not v then return end
+  self.view = nil
+  for _, peer in ipairs(self.peers) do
+    if peer ~= v.from and peer.up() then
+      run(self, function() peer.follower:show_view(v.view) end)
+    end
+  end
+end
+
+return M
