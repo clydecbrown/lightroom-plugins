@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- LightCraft support: with no Chromaforge running, the plug-in connects to LightCraft started with `--control 7980`.
+  LightCraft's views and panels stand in for LrC's Library, Develop and Map modules.
+- The menu item is now **Synch with Chromaforge or LightCraft…**.
+- A collection that an import index lists under two keys is now always matched by its catalog path.
+
 ## [0.1.0] - 2026-12-28
 
 - Synch with Chromaforge: selection, module, source (all photographs, folder, collection) and view (from Chromaforge) kept in

@@ -1,6 +1,7 @@
--- Runtime of "Synch with Chromaforge": the LrC side that needs no helper from the user. It owns LrC's two socket
+-- Runtime of the Synch window's feature: the LrC side that needs no helper from the user. It owns LrC's two socket
 -- listeners, keeps `relay.sh` running (which joins them to Chromaforge's control port with nc and ends by itself
--- when LrC or Chromaforge goes away), finds Chromaforge from its control-token files, and runs the Follower loop.
+-- when LrC or the other app goes away), finds Chromaforge from its control-token files (or LightCraft on its control
+-- port), and runs the Follower loop.
 -- All SDK calls and timing live here; the decisions are in the tested modules.
 local LrDate = import "LrDate"
 local LrFileUtils = import "LrFileUtils"
@@ -27,6 +28,7 @@ local M = {}
 -- LrC's two listeners: our requests go out on SEND (relay.sh reads them), Chromaforge's replies come in on RECV
 local SEND_PORT, RECV_PORT = 19491, 19492
 local TICK = 0.1
+local LIGHTCRAFT_PORT = 7980 -- the port in LightCraft's `--control` documentation
 local LOG_LINES = 40
 local MESSAGES = 10 -- what the window lists
 local READS = { ["library.state"] = true, ["library.info"] = true, ["library.folders"] = true }
@@ -60,13 +62,25 @@ local function read_file(path)
   return s
 end
 
+-- development override: ~/Library/Caches/synchro-scroll/follow.json {"cfgDir": "...", "lightcraftPort": 7981}
+local function override()
+  local home = LrPathUtils.getStandardFilePath("home")
+  local text = read_file(LrPathUtils.child(home, "Library/Caches/synchro-scroll/follow.json"))
+  local c = text and Json.decode(text)
+  return type(c) == "table" and c or {}
+end
+
+local function lightcraft_port()
+  local p = override().lightcraftPort
+  if type(p) == "number" and p > 0 and p < 65536 and p % 1 == 0 then return p end
+  return LIGHTCRAFT_PORT
+end
+
 local function config_dirs()
   local dirs = {}
   local home = LrPathUtils.getStandardFilePath("home")
-  -- development override: ~/Library/Caches/synchro-scroll/follow.json {"cfgDir": "..."}
-  local text = read_file(LrPathUtils.child(home, "Library/Caches/synchro-scroll/follow.json"))
-  local c = text and Json.decode(text)
-  if type(c) == "table" and type(c.cfgDir) == "string" then dirs[#dirs + 1] = c.cfgDir end
+  local c = override()
+  if type(c.cfgDir) == "string" then dirs[#dirs + 1] = c.cfgDir end
   local ok, env = pcall(os.getenv, "CHROMAFORGE_CONFIG_DIR")
   if ok and type(env) == "string" and env ~= "" then dirs[#dirs + 1] = env end
   dirs[#dirs + 1] = LrPathUtils.child(home, "Library/Application Support/Chromaforge")
@@ -153,7 +167,10 @@ function M.run(context, last_port)
   client = CfClient.new {
     token = "", clock = LrDate.currentTime, timeout = 3,
     send = function(line) if sender then sender:send(line .. "\n") end end,
-    on_state = function(st) log("cf-client", { state = st }) end,
+    on_state = function(st)
+      log("cf-client", { state = st })
+      if st == "ready" then log("connected", { app = client.app }) end
+    end,
     reconnect = function() end,
   }
 
@@ -244,9 +261,10 @@ function M.run(context, last_port)
       run = function()
         found = Discover.find {
           dirs = config_dirs(), list = list_dir, read = read_file, probe = probe, prefer = last_port,
+          fallback_port = lightcraft_port(),
         }
         if not found then
-          S.cf_problem = "Waiting for Chromaforge (it must be running with external control on)"
+          S.cf_problem = "Waiting for Chromaforge (external control on) or LightCraft (started with --control)"
           log("cf-not-found", {})
           return 1
         end
@@ -305,13 +323,14 @@ function M.run(context, last_port)
       local f = S.follower
       f.direction = S.direction
       if client.state == "ready" then
+        f.app = client.app
         f:tick(why)
-        set_status(f.ready and ("Following Chromaforge (" .. S.direction .. ")")
+        set_status(f.ready and ("Following " .. client.app .. " (" .. S.direction .. ")")
           or ("Connected, but: " .. tostring(f.problem or "loading")))
       elseif client.state == "refused" then
         set_status("Chromaforge refused the control token")
       else
-        set_status(S.cf_problem or "Connecting to Chromaforge")
+        set_status(S.cf_problem or "Connecting")
       end
       S.stats = f.stats
     end)

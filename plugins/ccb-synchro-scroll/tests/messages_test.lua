@@ -66,7 +66,7 @@ t.test("not found and closed connections are reported on every attempt, once eac
   ev("cf-not-found", {})
   ev("relay-exit", { status = 1 })
   t.eq(#m:lines(), 2)
-  ev("link-up", {})
+  ev("connected", { app = "Chromaforge" })
   ev("link-down", { which = "receive" })
   ev("relay-exit", { status = 0 }) -- explained by the link-down just before
   ev("relay-exit", { status = 1 }) -- a later attempt that connected and closed again
@@ -90,7 +90,7 @@ end)
 
 t.test("the list keeps the newest `cap` messages and can be cleared", function()
   local m = Messages.new(3)
-  for i = 1, 5 do m:event("link-up", {}, "t" .. i) end
+  for i = 1, 5 do m:event("connected", { app = "Chromaforge" }, "t" .. i) end
   local lines = m:lines()
   t.eq(#lines, 3)
   t.ok(lines[1]:find("t5", 1, true))

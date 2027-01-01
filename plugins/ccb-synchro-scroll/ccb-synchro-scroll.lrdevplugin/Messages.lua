@@ -1,4 +1,5 @@
--- The short, text-message style list shown in the Synch window: what was sent to and received from Chromaforge, and
+-- The short, text-message style list shown in the Synch window: what was sent to and received from Chromaforge or
+-- LightCraft, and
 -- why nothing is happening. It listens to the same events as the detailed log file and prints only the few that
 -- matter to a person. Plain Lua 5.1.
 --
@@ -54,7 +55,7 @@ function M:rows()
 end
 
 function M:clear()
-  self.items, self.explained, self.last_problem = {}, false, nil
+  self.items, self.explained, self.last_problem, self.app = {}, false, nil, nil
 end
 
 function M:add(stamp, text, kind)
@@ -74,24 +75,28 @@ end
 local function describe(self, ev, f)
   if ev == "applied-cf" then return moved(OUT, "send", f), "send" end
   if ev == "applied-lrc" then return moved(IN, "receive", f), "receive" end
-  if ev == "link-up" then return "Connected to Chromaforge", "info" end
+  local app = self.app or "Chromaforge"
+  if ev == "connected" then
+    self.app = f.app
+    return "Connected to " .. tostring(f.app), "info"
+  end
   if ev == "link-down" then
     self.explained = true
-    return "Connection to Chromaforge closed", "warn"
+    return "Connection to " .. app .. " closed", "warn"
   end
   if ev == "cf-not-found" then
     self.explained = true
-    return "Chromaforge not found: is it running with External Control on?", "warn"
+    return "Not found: is Chromaforge (External Control on) or LightCraft (--control) running?", "warn"
   end
   if ev == "relay-exit" then
     if self.explained then
       self.explained = false
       return nil
     end
-    return "Connection to Chromaforge closed", "warn"
+    return "Connection to " .. app .. " closed", "warn"
   end
   if ev == "index-missing" then
-    return "Catalogs don't match: Chromaforge's library has no import of this catalog", "warn"
+    return "Catalogs don't match: " .. app .. "'s library has no import of this catalog", "warn"
   end
   if ev == "catalog-mismatch" then
     return string.format("Catalogs don't match (%s of %s photos)", tostring(f.matched), tostring(f.total)), "warn"
@@ -102,7 +107,7 @@ local function describe(self, ev, f)
     end
     return "Catalogs match", "info"
   end
-  if ev == "library-changed" then return "Chromaforge opened another library", "info" end
+  if ev == "library-changed" then return app .. " opened another library", "info" end
   if ev == "status" and type(f.text) == "string" and f.text:find("^Chromaforge refused") then return f.text, "warn" end
   if ev == "cf-read-failed" or ev == "tick-error" or ev == "socket-error" or ev == "crashed" or ev == "no-token" then
     local why = f.err or f.why

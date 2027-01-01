@@ -6,9 +6,12 @@
 --   Discover.find { dirs = {...}, list = fn(dir) -> names, read = fn(path) -> text|nil,
 --                   probe = fn(port) -> "alive"|"dead", prefer = port|nil }
 --     -> { port, token, dir, stale, others }  or  nil, reason
+--
+-- LightCraft's `--control` port writes no file and asks for no token. With no Chromaforge found, `fallback_port` is
+-- tried, and comes back with an empty token.
 local M = {}
 
-function M.find(o)
+local function find_chromaforge(o)
   local seen, cands = {}, {}
   for _, dir in ipairs(o.dirs or {}) do
     local here = {}
@@ -36,6 +39,15 @@ function M.find(o)
   local token = type(text) == "string" and text:gsub("%s+", "") or ""
   if token == "" then return nil, "could not read Chromaforge's control token" end
   return { port = pick.port, token = token, dir = pick.dir, stale = stale, others = #live - 1 }
+end
+
+function M.find(o)
+  local found, why = find_chromaforge(o)
+  if found then return found end
+  if o.fallback_port and o.probe(o.fallback_port) == "alive" then
+    return { port = o.fallback_port, token = "", stale = 0, others = 0 }
+  end
+  return nil, why
 end
 
 -- What LrHttp.get's headers say about a control port: a refused or timed-out connection is dead; anything else

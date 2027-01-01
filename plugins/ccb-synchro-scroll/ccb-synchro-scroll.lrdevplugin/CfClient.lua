@@ -12,6 +12,7 @@
 --   c:fail_all(text)       fail everything waiting (used when the feature is switched off)
 --
 -- One request is in flight at a time. State is "down", "authing", "ready" or "refused" (the token was rejected).
+-- `app` says who answered, once ready: "Chromaforge", or "LightCraft", whose control port has no sign-in.
 local Json = require "Json"
 
 local M = {}
@@ -124,7 +125,9 @@ function M:on_line(line)
   if obj.id ~= nil and obj.id == self.auth_id then
     self.auth_id = nil
     local res = type(obj.result) == "table" and obj.result or {}
-    if obj.ok and res.authenticated then
+    local open_port = not obj.ok and tostring(obj.error):find("unknown method `auth`", 1, true)
+    if open_port or (obj.ok and res.authenticated) then
+      self.app = open_port and "LightCraft" or "Chromaforge"
       set_state(self, "ready")
       pump(self)
     else

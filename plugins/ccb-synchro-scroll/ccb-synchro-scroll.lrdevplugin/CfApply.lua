@@ -7,6 +7,7 @@
 -- `current` is the last state read from Chromaforge: a module or source that already matches is not sent again.
 -- `result` has one entry per step ("ok", "same", or the reason) plus `unmapped` (photos not in the index).
 local Mapping = require "Mapping"
+local LcView = require "LcView"
 local Source = require "SourceKey"
 
 local M = {}
@@ -45,7 +46,21 @@ function M.run(client, mapping, state, opts, done)
   local steps = {}
 
   steps[#steps + 1] = function(nxt)
-    if state.module and state.module ~= current.module then
+    if state.module and state.module ~= current.module and current.panel then
+      -- LightCraft: the module is a view and a panel
+      local params = LcView.params(state.module, current.panel)
+      if not params then
+        result.module = "unsupported"
+        nxt()
+      elseif next(params) == nil then
+        nxt()
+      else
+        client:call("ui.set", params, function(r, e)
+          result.module = outcome(r, e)
+          nxt()
+        end)
+      end
+    elseif state.module and state.module ~= current.module then
       client:execute("module.switch", { module = state.module }, function(r, e)
         result.module = outcome(r, e)
         nxt()

@@ -11,7 +11,7 @@ return {
     local state = Follow.state.running and "Synch is on." or "Synch is off."
     return {
       {
-        title = "Synch with Chromaforge",
+        title = "Synch with Chromaforge or LightCraft",
         f:row {
           spacing = f:control_spacing(),
           f:picture { value = _PLUGIN:resourceId("logo.png"), width = 128, height = 128 },
@@ -19,7 +19,8 @@ return {
             spacing = f:control_spacing(),
             f:static_text { title = About.SUMMARY, width = 480, height_in_lines = 2 },
             f:static_text {
-              title = state .. "\nOpen Plug-in Extras > Synch with Chromaforge\226\128\166 to configure the plug-in.",
+              title = state .. "\nOpen Plug-in Extras > Synch with Chromaforge or LightCraft\226\128\166 "
+                .. "to configure the plug-in.",
               width = 480, height_in_lines = 2,
             },
             f:row {

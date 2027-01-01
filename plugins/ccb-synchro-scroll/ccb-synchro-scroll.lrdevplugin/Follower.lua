@@ -44,7 +44,7 @@ end
 function M:reset()
   self.ready, self.seeded, self.problem, self.mapping, self.retry_at = false, false, nil, nil, -math.huge
   self.library, self.recheck_at = nil, math.huge
-  self.lrc_uuids = nil
+  self.lrc_uuids, self.cf_module = nil, nil
   self.sl = Sync.new { origin = "lrc", quiet = self.quiet, clock = self.clock, epoch = self.epoch }
   self.sc = Sync.new { origin = "cf", quiet = self.quiet, clock = self.clock, epoch = self.epoch }
   self.stats = {
@@ -91,7 +91,7 @@ function M:load()
   if self.clock() < self.retry_at then return false end
   local info, err = self.cf.execute("library.info")
   if type(info) ~= "table" or type(info.path) ~= "string" then
-    self.problem = err or "Chromaforge did not report its library path"
+    self.problem = err or ((self.app or "Chromaforge") .. " did not report its library path")
     self.retry_at = self.clock() + RETRY_LOAD
     return false
   end
@@ -110,7 +110,8 @@ function M:load()
     self.lrc_uuids = self.lrc_uuids or self.lrc.uuids()
     matched, total = mapping:overlap(self.lrc_uuids)
     if total > 0 and matched < total * MATCH_SHARE then
-      self.problem = "the catalogs don't match: Chromaforge's library knows " .. matched .. " of " .. total
+      local app = self.app or "Chromaforge"
+      self.problem = "the catalogs don't match: " .. app .. "'s library knows " .. matched .. " of " .. total
         .. " photos in this catalog"
       self.retry_at = self.clock() + RETRY_LOAD
       self.log("catalog-mismatch", { matched = matched, total = total, library = info.path })
@@ -145,8 +146,8 @@ function M:read_cf()
     return nil
   end
   if type(ls.libraryFolder) == "string" then self.real:prime { ls.libraryFolder } end
-  local state = CfState.read(ls, ui, self.mapping, self:realfn())
-  if state then self.stats.unmapped = state.missing end
+  local state = CfState.read(ls, ui, self.mapping, self:realfn(), self.cf_module)
+  if state then self.stats.unmapped, self.cf_module = state.missing, state.module end
   return state
 end
 
@@ -208,6 +209,10 @@ function M:apply_cf(state, current, ctx)
   local client = {
     execute = function(_, command, params, cb)
       local r, e = self.cf.execute(command, params)
+      cb(r, e)
+    end,
+    call = function(_, method, params, cb)
+      local r, e = self.cf.call(method, params)
       cb(r, e)
     end,
   }

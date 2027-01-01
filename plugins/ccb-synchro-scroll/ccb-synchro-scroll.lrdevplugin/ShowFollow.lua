@@ -1,4 +1,4 @@
--- Menu item: the Synch with Chromaforge window. Shows how to set it up, lets you switch it on or off and pick the
+-- Menu item: the Synch window. Shows how to set it up, lets you switch it on or off and pick the
 -- direction, and lists what was sent and received. While it is open, LrC's selection and source observers wake the
 -- loop at once; closing it leaves the feature running.
 local LrBinding = import "LrBinding"
@@ -16,12 +16,13 @@ local Prefs = require "Prefs"
 -- the setup steps, written for this window (they refer to the Synch checkbox below)
 local STEPS = {
   "Quit Lightroom",
-  "Open Chromaforge, and import this catalog",
+  "Open Chromaforge or LightCraft, and import this catalog",
   "Open Lightroom again",
   "In Chromaforge, open Settings \226\150\184 Connections \226\150\184 External Control, and check "
     .. "\"Allow other apps to take control\"",
+  "Or start LightCraft with --control 7980 (see Documentation)",
   "Check the \"Synch\" option below",
-  "When you are done, uncheck the synch control in both apps",
+  "When you are done, uncheck Synch, and turn off external control or quit LightCraft",
 }
 
 local function help()
@@ -81,11 +82,11 @@ LrTasks.startAsyncTask(function()
     -- A floating dialog can't be resized (only modal dialogs can, and those block LrC), so it has a fixed size.
     -- Its position is remembered by `save_frame`.
     LrDialogs.presentFloatingDialog(_PLUGIN, {
-      title = "Synch with Chromaforge",
+      title = "Synch with Chromaforge or LightCraft",
       save_frame = "synchWindow",
       contents = f:column {
         bind_to_object = props, spacing = f:control_spacing(), fill_horizontal = 1,
-        f:static_text { title = help(), width = 480, height_in_lines = 10 },
+        f:static_text { title = help(), width = 480, height_in_lines = 11 },
         f:push_button { title = "Documentation", action = function() LrHttp.openUrlInBrowser(About.DOCS) end },
         f:row {
           f:checkbox { title = "Synch", value = LrView.bind("on") },
@@ -93,8 +94,8 @@ LrTasks.startAsyncTask(function()
             value = LrView.bind("direction"),
             items = {
               { title = "Both directions", value = "both" },
-              { title = "Lightroom leads Chromaforge", value = "lead" },
-              { title = "Chromaforge leads Lightroom", value = "follow" },
+              { title = "Lightroom leads", value = "lead" },
+              { title = "Lightroom follows", value = "follow" },
             },
           },
         },

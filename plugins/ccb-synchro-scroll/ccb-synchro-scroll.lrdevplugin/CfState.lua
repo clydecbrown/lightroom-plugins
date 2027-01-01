@@ -2,6 +2,7 @@
 -- `ui.inspect`. Pure: the caller does the calls. Plain Lua 5.1.
 local Snapshot = require "Snapshot"
 local Mapping = require "Mapping"
+local LcView = require "LcView"
 
 local M = {}
 
@@ -24,14 +25,21 @@ function M.source(st, mapping, realpath)
   return nil
 end
 
-function M.read(ls, ui, mapping, realpath)
+-- LightCraft reports no module, so one is worked out from its view and panel (`previous`: the module read last time),
+-- and `panel` keeps what is needed to change it.
+function M.read(ls, ui, mapping, realpath, previous)
   if type(ls) ~= "table" or type(ui) ~= "table" then return nil end
   local u = type(ui.ui) == "table" and ui.ui or {}
   local sel = type(ls.selection) == "table" and ls.selection or {}
   local uuids, missing = mapping:uuids(sel.ids)
   local s = { selected = uuids, missing = #missing, active = mapping.to_lrc[sel.active] }
-  if Snapshot.MODULES[u.module] then s.module = u.module end
-  if u.module == "library" and VIEW_TO_WIRE[u.view] then s.view = VIEW_TO_WIRE[u.view] end
+  local module = u.module
+  if module == nil and type(u.view) == "string" then
+    module = LcView.module(u, previous)
+    s.panel = { view = u.view, right = u.right, lastGrid = u.lastGrid }
+  end
+  if Snapshot.MODULES[module] then s.module = module end
+  if module == "library" and VIEW_TO_WIRE[u.view] then s.view = VIEW_TO_WIRE[u.view] end
   s.source = M.source(ls, mapping, realpath)
   return s
 end

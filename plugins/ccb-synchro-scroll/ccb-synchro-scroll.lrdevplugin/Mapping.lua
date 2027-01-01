@@ -48,7 +48,8 @@ function M.new(index, realpath)
     for key, id in pairs(index.collections) do
       local k = M.collection_key(key, self.realpath)
       self.album_of[k] = id
-      self.coll_of[id] = k
+      -- LightCraft also records each collection as "lrcat:<catalog id>:<local id>", which LrC doesn't report
+      if not (k:find("^lrcat:") and self.coll_of[id]) then self.coll_of[id] = k end
     end
   end
   return self

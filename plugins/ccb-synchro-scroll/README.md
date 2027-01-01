@@ -11,6 +11,8 @@ Requires Lightroom Classic 6 or later; tested on recent versions. For macOS only
 
 <img src="https://raw.githubusercontent.com/clydecbrown/lightroom-plugins/main/plugins/ccb-synchro-scroll/images/lightroom_chromaforge_comparison.webp" alt="Lightroom Classic and Chromaforge side by side, following each other as photos are selected" width="640">
 
+It also works with [LightCraft](https://github.com/storytold/lightcraft): see **LightCraft** below.
+
 ## Installing
 
 Download the zip from the
@@ -28,7 +30,7 @@ somewhere permanent, and add it in LrC's **File ▸ Plug-in Manager ▸ Add**. T
    <img src="https://raw.githubusercontent.com/clydecbrown/lightroom-plugins/main/plugins/ccb-synchro-scroll/images/chromaforge_settings.jpg" alt="Chromaforge Settings, Connections: External Control with Allow other apps to take control checked" width="340">
   </details>
 
-- In LrC, choose **Plug-in Extras ▸ Synch with Chromaforge…** and check **Synch**. The setting is remembered and resumes when LrC starts; closing the window leaves it running.
+- In LrC, choose **Plug-in Extras ▸ Synch with Chromaforge or LightCraft…** and check **Synch**. The setting is remembered and resumes when LrC starts; closing the window leaves it running.
 
   <details>
    <summary>Screenshot</summary>
@@ -40,6 +42,30 @@ somewhere permanent, and add it in LrC's **File ▸ Plug-in Manager ▸ Add**. T
 The window shows the last ten things sent and received, and tells you when Chromaforge can't be reached or when the
 catalogs don't match (Chromaforge's library must know at least 90% of the Lightroom catalog's photos). If Chromaforge quits,
 restarts or opens another library, the plug-in reconnects on its own.
+
+## LightCraft
+
+Import your Lightroom catalog into LightCraft, then quit it and start it with its control port open:
+
+```bash
+open -a LightCraft --args --control 7980
+```
+
+Check **Synch** in LrC as above. LightCraft is used when no Chromaforge with External Control is found.
+
+**While LightCraft runs like this, its control port asks for no sign-in: any program on your Mac can control it,
+including changing your library.** Quit LightCraft when you are done.
+
+LightCraft has no modules, so its views and panels stand in for them:
+
+| LightCraft | LrC |
+|---|---|
+| Grid, or a photo with no editing panel | Library |
+| A photo with an editing panel (Edit, Crop, Remove, Masking…) | Develop |
+| Map view | Map |
+
+From LrC, Develop shows the photo with an editing panel, Library closes that panel, and Map shows the map. LrC doesn't
+tell plug-ins whether it shows a grid or a loupe, so that follows from LightCraft only.
 
 ## What is kept in sync
 
