@@ -117,3 +117,5 @@ t.test("rows come oldest first with a kind each, and only the last `cap` are kep
   t.ok(rows[1].text:find("t2", 1, true))
   t.eq(rows[2].kind, "receive")
 end)
+
+t.done()

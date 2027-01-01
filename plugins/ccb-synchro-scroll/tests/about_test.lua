@@ -15,3 +15,5 @@ t.test("the Plug-in Manager logo is a 128 by 128 PNG", function()
   local function u32(s) return s:byte(1) * 16777216 + s:byte(2) * 65536 + s:byte(3) * 256 + s:byte(4) end
   t.ok(u32(head:sub(17, 20)) == 128 and u32(head:sub(21, 24)) == 128)
 end)
+
+t.done()
