@@ -45,6 +45,7 @@ function M:reset()
   self.ready, self.seeded, self.problem, self.mapping, self.retry_at = false, false, nil, nil, -math.huge
   self.library, self.recheck_at = nil, math.huge
   self.lrc_uuids, self.cf_module = nil, nil
+  self.forward = nil -- a change just applied to LrC, for the Hub to send on
   self.seen_view, self.view_changed = nil, nil -- grid or loupe as last seen in the other app
   self.sl = Sync.new { origin = "lrc", quiet = self.quiet, clock = self.clock, epoch = self.epoch }
   self.sc = Sync.new { origin = "cf", quiet = self.quiet, clock = self.clock, epoch = self.epoch }
@@ -215,6 +216,20 @@ function M:client()
   }
 end
 
+-- Sends on a change another app has just made to LrC, without waiting for LrC to settle and be read back. If LrC ends
+-- up somewhere else, the next tick sees that difference and sends it too.
+function M:send_on(state)
+  if not self.ready or not self.seeded or self.direction == "follow" then return end
+  local t0 = self.clock()
+  local snap = self.sl:local_state(state)
+  local wanted = snap and self.sc:remote(snap)
+  if not wanted then return end
+  local current = self:read_cf()
+  if current then
+    self:apply_cf(wanted, current, { wake = { kind = "forward" }, read_ms = ms(self.clock() - t0) })
+  end
+end
+
 -- Shows grid or loupe in the other app without going through LrC, which can't report which of the two it shows.
 function M:show_view(view)
   if not self.ready or self.direction == "follow" then return end
@@ -261,6 +276,7 @@ function M:apply_lrc(state, ctx)
   local res = self.lrc.apply(state)
   -- no waiting here: the real state is read on the first tick after SETTLE (see settle_check)
   self.settle = { state = state, due = self.clock() + SETTLE }
+  self.forward = state
   self.stats.to_lrc = self.stats.to_lrc + 1
   local fields = { what = Messages.brief(state) }
   if type(res) == "table" and type(res.cmd_ms) == "number" then fields.cmd_ms = res.cmd_ms end

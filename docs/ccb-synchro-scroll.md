@@ -22,7 +22,8 @@ folder.
 
 Each app has its own link (Chromaforge: ports 19491 and 19492; LightCraft: 19493 and 19494), relay, client and
 `Follower`. LrC is in the middle: a change from one app is applied to LrC, and the other app's Follower sees LrC change
-and passes it on. `Hub.lua` runs only the applying Follower while LrC settles, and hands grid or loupe straight across,
+and passes it on. So as not to wait for LrC, `Hub.lua` also sends the change to the other app as soon as LrC has been
+told; LrC's settled state corrects it if they differ. Only the applying Follower runs while LrC settles. Grid or loupe goes straight across,
 since LrC can't report which it shows.
 
 ## Matching photos

@@ -85,13 +85,40 @@ t.test("while LrC settles after one app's change, the other follower doesn't rea
   local r = rig()
   r.settle()
   r.a.pick("p2")
-  local before = r.b.selects
   r.tick()
   t.ok(r.fa.settle, "LrC is settling")
-  t.eq(r.b.selects, before)
   local reads = r.lrc.reads
   r.tick(0.1)
   t.eq(r.lrc.reads, reads + 1)
+end)
+
+t.test("the other app is sent a change at once, without waiting for LrC to settle", function()
+  local r = rig()
+  r.settle()
+  local before = r.b.selects
+  r.a.pick("p2")
+  r.tick()
+  t.eq(r.b.st.selection.active, "p2")
+  r.settle()
+  t.eq(r.b.selects, before + 1)
+  r.a.ui.view = "detail"
+  r.tick()
+  t.eq(r.b.ui.view, "detail")
+end)
+
+t.test("when LrC ends up somewhere else, the other app is corrected to match it", function()
+  local r = rig()
+  r.settle()
+  local apply = r.lrc.apply
+  function r.lrc.apply(s) -- LrC lands on photo 3, whatever it is asked for
+    apply(s)
+    r.lrc.state.active, r.lrc.state.selected = "U3", { "U3" }
+    return {}
+  end
+  r.a.pick("p2")
+  r.settle()
+  t.eq(r.b.st.selection.active, "p3")
+  t.eq(r.a.st.selection.active, "p2") -- the app that made the change isn't pulled back
 end)
 
 t.test("a view change in one app is passed to the other", function()

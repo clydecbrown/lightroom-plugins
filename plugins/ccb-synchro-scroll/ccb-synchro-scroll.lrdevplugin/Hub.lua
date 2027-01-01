@@ -4,8 +4,9 @@
 --   local hub = Hub.new({ { follower = f, up = fn -> bool }, ... }, { protect = pcall, on_error = fn(err) })
 --   hub:tick(wake)    one pass over the apps that are up
 --
--- While LrC settles after one app's change, only that app's Follower runs: another one would pass on a half-applied
--- state. LrC can't report grid or loupe, so a view that came from one app is handed to the others directly.
+-- So that the second app isn't kept waiting, a change is also sent on to it as soon as LrC has been told. While LrC
+-- settles, only the first app's Follower runs: another one would pass on a half-applied state. LrC can't report grid or
+-- loupe, so a view that came from one app is handed to the others directly.
 local M = {}
 M.__index = M
 
@@ -26,12 +27,20 @@ local function run(self, fn)
   if not ok then self.on_error(err) end
 end
 
+local function others(self, from, fn)
+  for _, peer in ipairs(self.peers) do
+    if peer ~= from and peer.up() then run(self, function() fn(peer.follower) end) end
+  end
+end
+
+-- One Follower's pass, then whatever it just brought into LrC goes straight on to the other apps.
 local function tick(self, peer, wake)
   local f = peer.follower
   run(self, function() f:tick(wake) end)
-  if f.view_changed then
-    self.view, f.view_changed = { from = peer, view = f.view_changed }, nil
-  end
+  local state, view = f.forward, f.view_changed
+  f.forward, f.view_changed = nil, nil
+  if state then others(self, peer, function(o) o:send_on(state) end) end
+  if view then others(self, peer, function(o) o:show_view(view) end) end
 end
 
 function M:tick(wake)
@@ -42,14 +51,6 @@ function M:tick(wake)
     if peer.up() then
       tick(self, peer, wake)
       if peer.follower.settle then return end
-    end
-  end
-  local v = self.view
-  if not v then return end
-  self.view = nil
-  for _, peer in ipairs(self.peers) do
-    if peer ~= v.from and peer.up() then
-      run(self, function() peer.follower:show_view(v.view) end)
     end
   end
 end

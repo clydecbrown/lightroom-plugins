@@ -76,7 +76,8 @@ The selection and active photo, the module, the source (all photographs, a folde
 ## Limits
 
 - The `z` (zoom) toggle doesn't work.
-- The `g` (grid view) and `e` (loupe view) toggles don't work. Use `⌘ ⌥ 1` and `⌘ ⌥ 2` to work around this.
+- The `g` (grid view) and `e` (loupe view) toggles don't carry from LrC, which doesn't tell plug-ins which view it
+  shows. They do carry from Chromaforge and LightCraft. In LrC, `⌘ ⌥ 1` and `⌘ ⌥ 2` switch modules and do sync.
 - Develop tools do not sync.
 - Book, Print and Web modules do not sync.
 - Folder and All Photographs changes sync while LrC is in Library; in Develop only collection changes do.
